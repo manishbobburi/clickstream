@@ -7,7 +7,7 @@ datasource db {
   provider = "postgresql"
 }
 
-model Organization {
+model User {
   id String @id @default(cuid())
   name String
   email String @unique
@@ -15,17 +15,30 @@ model Organization {
   isVerified Boolean @default(false) @map("is_verified")
   createdAt DateTime @default(now()) @map("created_at")
 
-  writeKeys WriteKey[]
-  events Event[]
+  projects Project[]
   refreshTokens RefreshToken[]
 
-  @@map("organizations")
+  @@map("users")
+}
+
+model Project {
+  id String @id @default(uuid())
+  name String
+  userId String @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+  writeKeys WriteKey[]
+  events Event[]
+
+  @@index([userId])
+  @@map("projects")
 }
 
 model Event {
   id String @id @default(uuid())
   eventId String @map("event_id")
-  orgId String @map("org_id")
+  projectId String @map("project_id")
   anonId String @map("anon_id")
   sessionId String @map("session_id")
   userId String? @map("user_id")
@@ -45,16 +58,16 @@ model Event {
   timezone String? @map("timezone")
   createdAt DateTime @default(now()) @map("created_at")
 
-  organization Organization @relation(fields: [orgId], references: [id])
+  project Project @relation(fields: [projectId], references: [id])
 
-  @@unique([orgId, eventId])
-  @@index([orgId, timestamp])
+  @@unique([projectId, eventId])
+  @@index([projectId, timestamp])
   @@map("events")
 }
 
 model WriteKey {
   id String @id @default(uuid())
-  orgId String @map("org_id")
+  projectId String @map("project_id")
   keyHash String @unique @map("key_hash")
   label String
   allowedDomains String[] @map("allowed_domains")
@@ -63,22 +76,22 @@ model WriteKey {
   revokedAt DateTime? @map("revoked_at")
   createdAt DateTime @default(now()) @map("created_at")
 
-  organization Organization @relation(fields: [orgId], references: [id])
+  project Project @relation(fields: [projectId], references: [id])
 
-  @@index([orgId])
+  @@index([projectId])
   @@map("write_keys")
 }
 
 model RefreshToken {
   id String @id @default(cuid())
-  orgId String @map("org_id")
+  userId String @map("user_id")
   jti String @unique
   tokenHash String @unique @map("token_hash")
   expiresAt DateTime @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
   createdAt DateTime @default(now()) @map("created_at")
 
-  organization Organization @relation(fields: [orgId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 
   @@map("refresh_tokens")
 }
