@@ -10,7 +10,7 @@ export async function refreshAccessToken(): Promise<AuthTokenResponse> {
 }
 
 export async function signup(input: SignupInput): Promise<void> {
-  return api.post('/organization/create-organization', input);
+  return api.post('/auth/signup', input);
 }
 
 export async function logout(): Promise<void> {

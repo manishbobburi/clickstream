@@ -1,10 +1,31 @@
 import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
+import { SignupSchema } from '@click-stream/shared';
 import { authService } from '../services/index.js';
 import successResponse from '../utils/common/success-response.js';
 import { serverConfig } from '../config/index.js';
 import type { LoginInput } from '../types/auth.types.js';
 import { AppError } from '../error/index.js';
+
+async function signup(req: Request, res: Response) {
+  const result = SignupSchema.safeParse(req.body);
+
+  if (!result.success) {
+    throw new AppError(
+      'Invalid request payload',
+      StatusCodes.BAD_REQUEST,
+      'INVALID_PAYLOAD',
+      result.error.issues.map((issue) => ({
+        field: issue.path.join('.'),
+        message: issue.message,
+      }))
+    );
+  }
+
+  const record = await authService.signup(result.data);
+
+  return res.status(StatusCodes.CREATED).json(successResponse(record));
+}
 
 async function login(req: Request, res: Response) {
   const payload: LoginInput = {
@@ -66,4 +87,4 @@ async function logout(req: Request, res: Response) {
   return res.status(StatusCodes.NO_CONTENT).end();
 }
 
-export { login, refreshAccessToken, logout };
+export { signup, login, refreshAccessToken, logout };

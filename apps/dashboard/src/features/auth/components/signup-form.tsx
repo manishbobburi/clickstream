@@ -20,7 +20,7 @@ import { toast } from '@/components/ui/toast';
 import { useSignup } from '../hooks';
 
 const signupSchema = z.object({
-  name: z.string().trim().min(1, 'Organization name should be atleast 1 character'),
+  name: z.string().trim().min(1, 'Name should be atleast 1 character'),
   email: z.email('Enter a valid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters long'),
 });
@@ -73,11 +73,11 @@ export function SignupForm({ className, ...props }: React.ComponentProps<'form'>
         </div>
 
         <Field>
-          <FieldLabel htmlFor="name">Organization Name</FieldLabel>
+          <FieldLabel htmlFor="name">Name</FieldLabel>
           <Input
             id="name"
             type="text"
-            placeholder="Example Inc."
+            placeholder="name"
             aria-invalid={Boolean(form.formState.errors.name)}
             {...form.register('name', {
               onChange: () => {
@@ -96,7 +96,7 @@ export function SignupForm({ className, ...props }: React.ComponentProps<'form'>
           <Input
             id="email"
             type="email"
-            placeholder="name@example.com"
+            placeholder="example@email.com"
             aria-invalid={Boolean(form.formState.errors.email)}
             {...form.register('email', {
               onChange: () => {
@@ -116,6 +116,7 @@ export function SignupForm({ className, ...props }: React.ComponentProps<'form'>
           <Input
             id="password"
             type="password"
+            placeholder="password"
             aria-invalid={Boolean(form.formState.errors.password)}
             {...form.register('password', {
               onChange: () => {

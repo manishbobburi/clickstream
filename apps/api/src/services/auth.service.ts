@@ -2,15 +2,29 @@ import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { StatusCodes } from 'http-status-codes';
-import { organizationRepository, refreshTokenRepository } from '@click-stream/db';
+import { authRepository, organizationRepository, refreshTokenRepository } from '@click-stream/db';
 import { AppError } from '../error/index.js';
-import { LoginInput } from '../types/auth.types.js';
+import { LoginInput, SignupInput } from '../types/auth.types.js';
 import {
   generateAccessToken,
   generateRefreshToken,
   VerifiedRefreshToken,
   verifyRefreshToken,
 } from '../utils/jwt.js';
+
+async function signup(payload: SignupInput) {
+  const passwordHash = await bcrypt.hash(payload.password, Number(process.env.SALT_ROUNDS));
+
+  const response = await authRepository.create({
+    name: payload.name,
+    email: payload.email,
+    passwordHash,
+  });
+
+  const { passwordHash: _passwordHash, createdAt: _createdAt, id: _id, ...safeResponse } = response;
+
+  return safeResponse;
+}
 
 async function login(payload: LoginInput) {
   const organization = await organizationRepository.findOrganizationByEmail(payload.email);
@@ -78,7 +92,7 @@ async function refreshAccessToken(refreshToken: string) {
     refreshTokenRecord.revokedAt ||
     refreshTokenRecord.expiresAt <= new Date() ||
     refreshTokenRecord.tokenHash !== tokenHash ||
-    refreshTokenRecord.orgId !== payload.sub
+    refreshTokenRecord.userId !== payload.sub
   ) {
     throw new AppError('Invalid refresh token.', StatusCodes.UNAUTHORIZED, 'INVALID_REFRESH_TOKEN');
   }
@@ -122,4 +136,4 @@ async function logout(token: string) {
   return;
 }
 
-export { login, refreshAccessToken, logout };
+export { signup, login, refreshAccessToken, logout };
