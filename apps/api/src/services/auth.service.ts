@@ -27,26 +27,26 @@ async function signup(payload: SignupInput) {
 }
 
 async function login(payload: LoginInput) {
-  const organization = await organizationRepository.findOrganizationByEmail(payload.email);
+  const user = await authRepository.findUserByEmail(payload.email);
 
-  if (!organization) {
+  if (!user) {
     throw new AppError('Invalid credentials.', StatusCodes.UNAUTHORIZED, 'INVALID_CREDENTIALS');
   }
 
-  const isPasswordValid = await bcrypt.compare(payload.password, organization.passwordHash);
+  const isPasswordValid = await bcrypt.compare(payload.password, user.passwordHash);
 
   if (!isPasswordValid) {
     throw new AppError('Invalid credentials.', StatusCodes.UNAUTHORIZED, 'INVALID_CREDENTIALS');
   }
 
-  const accessToken = generateAccessToken(organization.id, organization.email);
+  const accessToken = generateAccessToken(user.id, user.email);
 
-  const refreshToken = generateRefreshToken(organization.id);
+  const refreshToken = generateRefreshToken(user.id);
 
   const refreshTokenHash = crypto.createHash('sha256').update(refreshToken.token).digest('hex');
 
   await refreshTokenRepository.create({
-    orgId: organization.id,
+    userId: user.id,
     jti: refreshToken.jti,
     tokenHash: refreshTokenHash,
     expiresAt: refreshToken.expiresAt,

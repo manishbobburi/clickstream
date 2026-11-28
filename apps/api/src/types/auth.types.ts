@@ -1,4 +1,4 @@
-export { SignupInput } from '@click-stream/shared';
+export { SignupInput, GetUserResponse } from '@click-stream/shared';
 
 export type LoginInput = {
   email: string;
