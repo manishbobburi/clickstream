@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { StatusCodes } from 'http-status-codes';
-import { authRepository, organizationRepository, refreshTokenRepository } from '@click-stream/db';
+import { authRepository, refreshTokenRepository } from '@click-stream/db';
 import { AppError } from '../error/index.js';
 import { LoginInput, SignupInput } from '../types/auth.types.js';
 import {
@@ -83,7 +83,7 @@ async function refreshAccessToken(refreshToken: string) {
     throw err;
   }
 
-  const org = await organizationRepository.findById(payload.sub);
+  const user = await authRepository.findById(payload.sub);
   const refreshTokenRecord = await refreshTokenRepository.findByJti(payload.jti);
   const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
 
@@ -98,14 +98,14 @@ async function refreshAccessToken(refreshToken: string) {
   }
 
   const newRefreshToken = generateRefreshToken(payload.sub);
-  const accessToken = generateAccessToken(payload.sub, org.email);
+  const accessToken = generateAccessToken(payload.sub, user.email);
 
   await refreshTokenRepository.update(refreshTokenRecord.id, {
     revokedAt: new Date(),
   });
 
   await refreshTokenRepository.create({
-    orgId: payload.sub,
+    userId: payload.sub,
     jti: newRefreshToken.jti,
     tokenHash: crypto.createHash('sha256').update(newRefreshToken.token).digest('hex'),
     expiresAt: newRefreshToken.expiresAt,
