@@ -3,10 +3,10 @@ import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui
 
 import { UserMenu } from './UserMenu';
 import { AccountSkeleton } from './AccountSkeleton';
-import { useCurrentOrganization } from '@/features/auth/hooks';
+import { useGetUser } from '@/features/auth/hooks';
 
 export function UserNav() {
-  const { data, isPending } = useCurrentOrganization();
+  const { data, isPending } = useGetUser();
 
   return (
     <SidebarMenu>

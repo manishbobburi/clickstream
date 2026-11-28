@@ -2,9 +2,9 @@ import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { StatusCodes } from 'http-status-codes';
-import { authRepository, refreshTokenRepository } from '@click-stream/db';
+import { authRepository, Prisma, refreshTokenRepository } from '@click-stream/db';
 import { AppError } from '../error/index.js';
-import { LoginInput, SignupInput } from '../types/auth.types.js';
+import { GetUserResponse, LoginInput, SignupInput } from '../types/auth.types.js';
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -136,4 +136,12 @@ async function logout(token: string) {
   return;
 }
 
-export { signup, login, refreshAccessToken, logout };
+async function getUser(userId: string): Promise<GetUserResponse> {
+  const user: Prisma.UserModel = await authRepository.findById(userId);
+
+  const { passwordHash: _passwordHash, createdAt: _createdAt, id: _id, ...safeResponse } = user;
+
+  return safeResponse;
+}
+
+export { signup, login, refreshAccessToken, logout, getUser };

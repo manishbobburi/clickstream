@@ -87,4 +87,13 @@ async function logout(req: Request, res: Response) {
   return res.status(StatusCodes.NO_CONTENT).end();
 }
 
-export { signup, login, refreshAccessToken, logout };
+async function getUser(req: Request, res: Response) {
+  const user = req.user!;
+  const userId = user.sub;
+
+  const record = await authService.getUser(userId);
+
+  return res.status(StatusCodes.OK).json(successResponse(record));
+}
+
+export { signup, login, refreshAccessToken, logout, getUser };

@@ -15,10 +15,10 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 import { AccountSkeleton } from './AccountSkeleton';
 import { useLogout } from '@/features/auth/hooks';
-import type { GetOrganizationResponse } from '@/features/auth/types';
+import type { GetUserResponse } from '@/features/auth/types';
 
 interface UserMenuProps {
-  data: GetOrganizationResponse | undefined;
+  data: GetUserResponse | undefined;
   isPending: boolean;
 }
 
