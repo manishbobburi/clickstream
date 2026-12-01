@@ -24,8 +24,12 @@ model User {
 model Project {
   id String @id @default(uuid())
   name String
+  description String?
+  websiteUrl String? @map("website_url")
+  logoKey String?  @map("logo_key")
   userId String @map("user_id")
   createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id])
   writeKeys WriteKey[]
