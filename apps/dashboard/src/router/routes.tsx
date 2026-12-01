@@ -9,6 +9,8 @@ import { Dashboard } from '@/pages/Dashboard';
 import { EventsPage } from '@/pages/Events';
 import { WriteKeysPage } from '@/pages/WriteKeys';
 
+import { ProjectProvider } from '@/features/projects/project-provider';
+
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -24,7 +26,9 @@ export const router = createBrowserRouter([
       {
         element: (
           <ProtectedRoute>
-            <AppLayout />
+            <ProjectProvider>
+              <AppLayout />
+            </ProjectProvider>
           </ProtectedRoute>
         ),
         children: [
