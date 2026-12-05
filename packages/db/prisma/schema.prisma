@@ -7,6 +7,22 @@ datasource db {
   provider = "postgresql"
 }
 
+enum AssetOwnerType {
+  PROJECT
+  USER
+}
+
+enum AssetPurpose {
+  PROJECT_LOGO
+  USER_AVATAR
+}
+
+enum AssetStatus {
+  PENDING
+  ATTACHED
+  DELETING
+}
+
 model User {
   id String @id @default(cuid())
   name String
@@ -14,9 +30,13 @@ model User {
   passwordHash String @map("password_hash")
   isVerified Boolean @default(false) @map("is_verified")
   createdAt DateTime @default(now()) @map("created_at")
+  avatarAssetId String? @unique @map("avatar_asset_id")
 
   projects Project[]
   refreshTokens RefreshToken[]
+
+  uploadedAssets Asset[] @relation("AssetUploader")
+  avatarAsset Asset? @relation("UserAvatar", fields: [avatarAssetId], references: [id], onDelete: SetNull)
 
   @@map("users")
 }
@@ -26,14 +46,15 @@ model Project {
   name String
   description String?
   websiteUrl String? @map("website_url")
-  logoKey String?  @map("logo_key")
   userId String @map("user_id")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+  logoAssetId String? @unique @map("logo_asset_id")
 
   user User @relation(fields: [userId], references: [id])
   writeKeys WriteKey[]
   events Event[]
+  logoAsset   Asset? @relation("ProjectLogo", fields: [logoAssetId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@map("projects")
@@ -98,4 +119,29 @@ model RefreshToken {
   user User @relation(fields: [userId], references: [id])
 
   @@map("refresh_tokens")
+}
+
+model Asset {
+  id           String         @id @default(uuid())
+  ownerType    AssetOwnerType @map("owner_type")
+  ownerId      String         @map("owner_id")
+  uploadedById String         @map("uploaded_by_id")
+  purpose      AssetPurpose
+  objectKey    String         @unique @map("object_key")
+  filename     String
+  mimeType     String         @map("mime_type")
+  size         Int
+  status       AssetStatus    @default(PENDING)
+  expiresAt    DateTime       @map("expires_at")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  uploadedBy User @relation("AssetUploader", fields: [uploadedById], references: [id])
+
+  projectLogo   Project? @relation("ProjectLogo")
+  userAvatar    User?    @relation("UserAvatar")
+
+  @@index([ownerType, ownerId, purpose])
+  @@index([status, expiresAt])
+  @@map("assets")
 }
