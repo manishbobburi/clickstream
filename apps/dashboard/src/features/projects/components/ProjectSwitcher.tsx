@@ -15,15 +15,20 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getAssetUrl } from '@/config/assets';
 
 import { useActiveProject } from '../hooks';
 
-export function ProjectSwitcher() {
+interface ProjectSwitcherProps {
+  onCreateProject: () => void;
+}
+
+export function ProjectSwitcher({ onCreateProject }: ProjectSwitcherProps) {
   const { projects, activeProject, setActiveProjectId, isPending, isError, refetch } =
     useActiveProject();
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   if (isPending) {
     return (
@@ -79,7 +84,14 @@ export function ProjectSwitcher() {
             {activeProject ? (
               <>
                 <Avatar className="size-8 shrink-0 rounded-lg after:rounded-lg">
-                  <AvatarFallback className="rounded-lg bg-sidebar-primary font-medium text-sidebar-primary-foreground">
+                  {activeProject.logoAsset?.objectKey && (
+                    <AvatarImage
+                      src={getAssetUrl(activeProject.logoAsset.objectKey)}
+                      alt={`${activeProject.name} logo`}
+                      className="rounded-lg"
+                    />
+                  )}
+                  <AvatarFallback className="rounded-lg bg-muted font-medium text-foreground">
                     {activeProject.name.charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
@@ -120,7 +132,14 @@ export function ProjectSwitcher() {
                       className="gap-2 p-2"
                     >
                       <Avatar size="sm" className="rounded-md after:rounded-md">
-                        <AvatarFallback className="rounded-md bg-transparent font-medium">
+                        {project.logoAsset?.objectKey && (
+                          <AvatarImage
+                            src={getAssetUrl(project.logoAsset.objectKey)}
+                            alt={`${project.name} logo`}
+                            className="rounded-md"
+                          />
+                        )}
+                        <AvatarFallback className="rounded-md bg-muted font-medium text-foreground">
                           {project.name.charAt(0).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
@@ -132,7 +151,15 @@ export function ProjectSwitcher() {
               </>
             )}
             <DropdownMenuGroup>
-              <DropdownMenuItem className="gap-2 p-2">
+              <DropdownMenuItem
+                onClick={() => {
+                  if (isMobile) {
+                    setOpenMobile(false);
+                  }
+                  onCreateProject();
+                }}
+                className="gap-2 p-2"
+              >
                 <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
                   <Plus className="size-4" />
                 </div>
