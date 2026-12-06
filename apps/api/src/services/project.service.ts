@@ -7,13 +7,32 @@ async function getProjectsByUserId(userId: string) {
     },
     omit: {
       userId: true,
+      logoAssetId: true,
     },
     orderBy: {
       createdAt: 'desc',
+    },
+    include: {
+      logoAsset: {
+        select: {
+          objectKey: true,
+        },
+      },
     },
   });
 
   return projects;
 }
 
-export { getProjectsByUserId };
+async function createProject(payload: {
+  name: string;
+  description: string | null;
+  websiteUrl: string | null;
+  userId: string;
+}) {
+  const project = await projectRepository.create(payload);
+
+  return project;
+}
+
+export { getProjectsByUserId, createProject };

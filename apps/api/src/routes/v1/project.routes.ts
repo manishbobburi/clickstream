@@ -7,4 +7,18 @@ import catchAsync from '../../utils/catchAsync.js';
 
 router.get('/', authenticate, catchAsync(projectController.getProjectsByUserId));
 
+router.post('/', authenticate, catchAsync(projectController.createProject));
+
+router.post(
+  '/:projectId/assets',
+  authenticate,
+  catchAsync(projectController.initializeProjectAsset)
+);
+
+router.post(
+  '/:projectId/assets/:assetId/confirm',
+  authenticate,
+  catchAsync(projectController.confirmProjectAsset)
+);
+
 export default router;
