@@ -1,10 +1,10 @@
 import { Router } from 'express';
 
 import { exportController } from '../../controllers/index.js';
-import { authenticate } from '../../middleware/auth.middleware.js';
+import catchAsync from '../../utils/catchAsync.js';
 
-const router: Router = Router();
+const router: Router = Router({ mergeParams: true });
 
-router.post('/events', authenticate, exportController.exportEvents);
+router.post('/events', catchAsync(exportController.exportEvents));
 
 export default router;

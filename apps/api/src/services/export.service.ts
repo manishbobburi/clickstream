@@ -3,18 +3,18 @@ import type { EventExportField, ExportFormat } from '@click-stream/shared';
 import { exportRepository } from '@click-stream/db';
 
 interface StreamEventsParams {
-  orgId: string;
+  projectId: string;
   fields: EventExportField[];
   from?: Date;
   to?: Date;
 }
 
-async function* streamEvents({ orgId, fields, from, to }: StreamEventsParams) {
+async function* streamEvents({ projectId, fields, from, to }: StreamEventsParams) {
   let cursor: string | undefined;
 
   while (true) {
     const result = await exportRepository.findEventExportBatch({
-      orgId,
+      projectId,
       fields,
       from,
       to,

@@ -24,7 +24,7 @@ const EVENT_EXPORT_DB_FIELDS = {
 } satisfies Record<EventExportField, keyof Prisma.EventSelect>;
 
 interface FindEventExportBatchParams {
-  orgId: string;
+  projectId: string;
   fields: EventExportField[];
   from?: Date;
   to?: Date;
@@ -32,12 +32,12 @@ interface FindEventExportBatchParams {
 }
 
 export class ExportRepository {
-  async findEventExportBatch({ orgId, fields, from, to, cursor }: FindEventExportBatchParams) {
+  async findEventExportBatch({ projectId, fields, from, to, cursor }: FindEventExportBatchParams) {
     const select = this.buildEventSelect(fields);
 
     const rows = await prisma.event.findMany({
       where: {
-        orgId,
+        projectId,
         ...(from || to
           ? {
               timestamp: {
