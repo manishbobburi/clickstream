@@ -16,11 +16,11 @@ import {
   TopPage,
 } from '@click-stream/shared';
 
-async function getOverview(orgId: string, query: OverviewQuery): Promise<OverviewResponse> {
+async function getOverview(projectId: string, query: OverviewQuery): Promise<OverviewResponse> {
   const { from, to } = query;
 
   const filters: OverviewFilters = {
-    orgId,
+    projectId,
     from,
     to,
   };
@@ -66,7 +66,7 @@ async function getTopEvents(query: TopEventsQuery): Promise<TopEventsResponse> {
   const [rows, totalEvents] = await Promise.all([
     analyticsRepository.getTopEvents(query),
     analyticsRepository.getTotalEvents({
-      orgId: query.orgId,
+      projectId: query.projectId,
       from: query.from,
       to: query.to,
     }),

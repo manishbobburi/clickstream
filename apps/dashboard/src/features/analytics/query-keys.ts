@@ -9,39 +9,49 @@ import type {
 export const analyticsKeys = {
   all: ['analytics'] as const,
 
-  overview: (query: OverviewQuery) =>
-    [...analyticsKeys.all, 'overview', query.from.toISOString(), query.to.toISOString()] as const,
-
-  eventTrend: (query: EventTrendQuery) =>
+  overview: (projectId: string, query: OverviewQuery) =>
     [
       ...analyticsKeys.all,
+      projectId,
+      'overview',
+      query.from.toISOString(),
+      query.to.toISOString(),
+    ] as const,
+
+  eventTrend: (projectId: string, query: EventTrendQuery) =>
+    [
+      ...analyticsKeys.all,
+      projectId,
       'event-trend',
       query.from.toISOString(),
       query.to.toISOString(),
       query.interval,
     ] as const,
 
-  topPages: (query: TopPagesQuery) =>
+  topPages: (projectId: string, query: TopPagesQuery) =>
     [
       ...analyticsKeys.all,
+      projectId,
       'top-pages',
       query.from.toISOString(),
       query.to.toISOString(),
       query.k,
     ] as const,
 
-  topEvents: (query: TopEventsQuery) =>
+  topEvents: (projectId: string, query: TopEventsQuery) =>
     [
       ...analyticsKeys.all,
+      projectId,
       'top-events',
       query.from.toISOString(),
       query.to.toISOString(),
       query.events_top,
     ] as const,
 
-  breakdown: (query: BreakdownQuery) =>
+  breakdown: (projectId: string, query: BreakdownQuery) =>
     [
       ...analyticsKeys.all,
+      projectId,
       'breakdown',
       query.from.toISOString(),
       query.to.toISOString(),
