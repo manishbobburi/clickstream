@@ -9,7 +9,7 @@ export const rateLimitConfig = {
     limit: 10,
   },
 
-  register: {
+  signup: {
     windowMs: 60 * 60 * 1000,
     limit: 5,
   },

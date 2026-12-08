@@ -6,8 +6,13 @@ import { AppError } from '../error/index.js';
 import { streamCsv, streamJson, streamXlsx } from '../utils/export.serializer.js';
 
 export async function exportEvents(req: Request, res: Response) {
-  const user = req.user!;
-  const orgId = user.sub;
+  const projectId = Array.isArray(req.params.projectId)
+    ? req.params.projectId[0]
+    : req.params.projectId;
+
+  if (!projectId) {
+    throw new AppError('Project ID is required', StatusCodes.BAD_REQUEST, 'INVALID_PROJECT_ID');
+  }
 
   const parsed = EventExportSchema.safeParse(req.body);
 
@@ -31,7 +36,7 @@ export async function exportEvents(req: Request, res: Response) {
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
 
   const rows = exportService.streamEvents({
-    orgId,
+    projectId,
     fields,
     from,
     to,

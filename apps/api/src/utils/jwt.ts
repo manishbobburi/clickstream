@@ -29,10 +29,10 @@ interface RefreshTokenPayload {
 type VerifiedAccessToken = DefaultJwtPayload & AccessTokenPayload;
 type VerifiedRefreshToken = DefaultJwtPayload & RefreshTokenPayload;
 
-function generateAccessToken(orgId: string, email: string): string {
+function generateAccessToken(userId: string, email: string): string {
   return jwt.sign(
     {
-      sub: orgId,
+      sub: userId,
       email,
       type: 'access',
     },
@@ -46,7 +46,7 @@ function generateAccessToken(orgId: string, email: string): string {
   );
 }
 
-function generateRefreshToken(orgId: string): {
+function generateRefreshToken(userId: string): {
   token: string;
   jti: string;
   expiresAt: Date;
@@ -55,7 +55,7 @@ function generateRefreshToken(orgId: string): {
 
   const token = jwt.sign(
     {
-      sub: orgId,
+      sub: userId,
       type: 'refresh',
       jti,
     },

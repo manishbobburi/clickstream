@@ -1,4 +1,4 @@
-export type { GetOrganizationResponse } from '@click-stream/shared';
+export type { GetUserResponse } from '@click-stream/shared';
 
 export interface LoginInput {
   email: string;

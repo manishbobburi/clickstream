@@ -1,7 +1,7 @@
 import type { EventExportField } from '@click-stream/shared';
 
 export interface EventExportQuery {
-  orgId: string;
+  projectId: string;
   fields: EventExportField[];
   from?: Date;
   to?: Date;

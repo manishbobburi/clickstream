@@ -12,14 +12,20 @@ import type {
   BreakdownResponse,
 } from './types';
 
-export async function getOverview(query: OverviewQuery): Promise<OverviewResponse> {
-  return api.get<OverviewResponse>('/analytics/overview', {
+export async function getOverview(
+  projectId: string,
+  query: OverviewQuery
+): Promise<OverviewResponse> {
+  return api.get<OverviewResponse>(`/projects/${projectId}/analytics/overview`, {
     params: { from: query.from.toISOString(), to: query.to.toISOString() },
   });
 }
 
-export async function getEventTrend(query: EventTrendQuery): Promise<EventTrendResponse> {
-  return api.get<EventTrendResponse>('/analytics/event-trend', {
+export async function getEventTrend(
+  projectId: string,
+  query: EventTrendQuery
+): Promise<EventTrendResponse> {
+  return api.get<EventTrendResponse>(`/projects/${projectId}/analytics/event-trend`, {
     params: {
       from: query.from,
       to: query.to,
@@ -28,8 +34,11 @@ export async function getEventTrend(query: EventTrendQuery): Promise<EventTrendR
   });
 }
 
-export async function getTopPages(query: TopPagesQuery): Promise<TopPagesResponse> {
-  return api.get<TopPagesResponse>('/analytics/top-pages', {
+export async function getTopPages(
+  projectId: string,
+  query: TopPagesQuery
+): Promise<TopPagesResponse> {
+  return api.get<TopPagesResponse>(`/projects/${projectId}/analytics/top-pages`, {
     params: {
       from: query.from,
       to: query.to,
@@ -38,8 +47,11 @@ export async function getTopPages(query: TopPagesQuery): Promise<TopPagesRespons
   });
 }
 
-export async function getTopEvents(query: TopEventsQuery): Promise<TopEventsResponse> {
-  return api.get<TopEventsResponse>('/analytics/top-events', {
+export async function getTopEvents(
+  projectId: string,
+  query: TopEventsQuery
+): Promise<TopEventsResponse> {
+  return api.get<TopEventsResponse>(`/projects/${projectId}/analytics/top-events`, {
     params: {
       from: query.from,
       to: query.to,
@@ -48,8 +60,11 @@ export async function getTopEvents(query: TopEventsQuery): Promise<TopEventsResp
   });
 }
 
-export async function getBreakdown(query: BreakdownQuery): Promise<BreakdownResponse> {
-  return api.get<BreakdownResponse>('/analytics/breakdown', {
+export async function getBreakdown(
+  projectId: string,
+  query: BreakdownQuery
+): Promise<BreakdownResponse> {
+  return api.get<BreakdownResponse>(`/projects/${projectId}/analytics/breakdown`, {
     params: {
       from: query.from,
       to: query.to,

@@ -17,14 +17,14 @@ function normalizeUserId(userId?: string): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function normalizeEvent(orgId: string, event: EventInput): NormalizedEvent {
+function normalizeEvent(projectId: string, event: EventInput): NormalizedEvent {
   const { browser, os, device } = UAParser(event.context.user_agent);
 
   return {
     eventId: event.event_id,
     event: normalizeEventName(event.event),
     timestamp: normalizeTimestamp(event.timestamp),
-    orgId: orgId,
+    projectId: projectId,
     anonId: event.anon_id,
     sessionId: event.session_id,
     userId: normalizeUserId(event.user_id),
@@ -54,8 +54,8 @@ function normalizeEvent(orgId: string, event: EventInput): NormalizedEvent {
   };
 }
 
-function normalizeBatch(orgId: string, events: EventInput[]): NormalizedEvent[] {
-  return events.map((event) => normalizeEvent(orgId, event));
+function normalizeBatch(projectId: string, events: EventInput[]): NormalizedEvent[] {
+  return events.map((event) => normalizeEvent(projectId, event));
 }
 
 export { normalizeBatch };

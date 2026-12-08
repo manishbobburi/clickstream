@@ -86,11 +86,11 @@ class EventRepository extends BaseRepository<any> {
     });
   }
 
-  async findByEventId(orgId: string, eventId: string) {
+  async findByEventId(projectId: string, eventId: string) {
     return prisma.event.findUnique({
       where: {
-        orgId_eventId: {
-          orgId,
+        projectId_eventId: {
+          projectId,
           eventId,
         },
       },
@@ -100,7 +100,7 @@ class EventRepository extends BaseRepository<any> {
 
   private buildWhere(filters: EventFilters): Prisma.EventWhereInput {
     const where: Prisma.EventWhereInput = {
-      orgId: filters.orgId,
+      projectId: filters.projectId,
     };
 
     if (filters.event) where.event = filters.event;

@@ -8,7 +8,7 @@ const rateLimitHandler = (_req: Request, _res: Response, next: NextFunction) => 
   next(new AppError('Too many requests', StatusCodes.TOO_MANY_REQUESTS, 'RATE_LIMIT_EXCEEDED'));
 };
 
-const { global, login, register, authenticatedApi, mutationApi } = rateLimitConfig;
+const { global, login, signup, authenticatedApi, mutationApi } = rateLimitConfig;
 
 export const globalLimiter = rateLimit({
   windowMs: global.windowMs,
@@ -26,9 +26,9 @@ export const loginLimiter = rateLimit({
   handler: rateLimitHandler,
 });
 
-export const registerLimiter = rateLimit({
-  windowMs: register.windowMs,
-  limit: register.limit,
+export const signupLimiter = rateLimit({
+  windowMs: signup.windowMs,
+  limit: signup.limit,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   handler: rateLimitHandler,

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { login, refreshAccessToken, signup, logout, getCurrentOrganization } from './api';
+import { login, refreshAccessToken, signup, logout, getUser } from './api';
 import { clearAccessToken, setAccessToken } from './auth-store';
 
 export function useLogin() {
@@ -48,9 +48,9 @@ export function useLogout() {
   });
 }
 
-export function useCurrentOrganization() {
+export function useGetUser() {
   return useQuery({
-    queryKey: ['auth', 'organization'],
-    queryFn: getCurrentOrganization,
+    queryKey: ['auth', 'user'],
+    queryFn: getUser,
   });
 }

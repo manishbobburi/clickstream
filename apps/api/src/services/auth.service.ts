@@ -2,9 +2,9 @@ import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { StatusCodes } from 'http-status-codes';
-import { organizationRepository, refreshTokenRepository } from '@click-stream/db';
+import { authRepository, Prisma, refreshTokenRepository } from '@click-stream/db';
 import { AppError } from '../error/index.js';
-import { LoginInput } from '../types/auth.types.js';
+import { GetUserResponse, LoginInput, SignupInput } from '../types/auth.types.js';
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -12,27 +12,41 @@ import {
   verifyRefreshToken,
 } from '../utils/jwt.js';
 
-async function login(payload: LoginInput) {
-  const organization = await organizationRepository.findOrganizationByEmail(payload.email);
+async function signup(payload: SignupInput) {
+  const passwordHash = await bcrypt.hash(payload.password, Number(process.env.SALT_ROUNDS));
 
-  if (!organization) {
+  const response = await authRepository.create({
+    name: payload.name,
+    email: payload.email,
+    passwordHash,
+  });
+
+  const { passwordHash: _passwordHash, createdAt: _createdAt, id: _id, ...safeResponse } = response;
+
+  return safeResponse;
+}
+
+async function login(payload: LoginInput) {
+  const user = await authRepository.findUserByEmail(payload.email);
+
+  if (!user) {
     throw new AppError('Invalid credentials.', StatusCodes.UNAUTHORIZED, 'INVALID_CREDENTIALS');
   }
 
-  const isPasswordValid = await bcrypt.compare(payload.password, organization.passwordHash);
+  const isPasswordValid = await bcrypt.compare(payload.password, user.passwordHash);
 
   if (!isPasswordValid) {
     throw new AppError('Invalid credentials.', StatusCodes.UNAUTHORIZED, 'INVALID_CREDENTIALS');
   }
 
-  const accessToken = generateAccessToken(organization.id, organization.email);
+  const accessToken = generateAccessToken(user.id, user.email);
 
-  const refreshToken = generateRefreshToken(organization.id);
+  const refreshToken = generateRefreshToken(user.id);
 
   const refreshTokenHash = crypto.createHash('sha256').update(refreshToken.token).digest('hex');
 
   await refreshTokenRepository.create({
-    orgId: organization.id,
+    userId: user.id,
     jti: refreshToken.jti,
     tokenHash: refreshTokenHash,
     expiresAt: refreshToken.expiresAt,
@@ -69,7 +83,7 @@ async function refreshAccessToken(refreshToken: string) {
     throw err;
   }
 
-  const org = await organizationRepository.findById(payload.sub);
+  const user = await authRepository.findById(payload.sub);
   const refreshTokenRecord = await refreshTokenRepository.findByJti(payload.jti);
   const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
 
@@ -78,20 +92,20 @@ async function refreshAccessToken(refreshToken: string) {
     refreshTokenRecord.revokedAt ||
     refreshTokenRecord.expiresAt <= new Date() ||
     refreshTokenRecord.tokenHash !== tokenHash ||
-    refreshTokenRecord.orgId !== payload.sub
+    refreshTokenRecord.userId !== payload.sub
   ) {
     throw new AppError('Invalid refresh token.', StatusCodes.UNAUTHORIZED, 'INVALID_REFRESH_TOKEN');
   }
 
   const newRefreshToken = generateRefreshToken(payload.sub);
-  const accessToken = generateAccessToken(payload.sub, org.email);
+  const accessToken = generateAccessToken(payload.sub, user.email);
 
   await refreshTokenRepository.update(refreshTokenRecord.id, {
     revokedAt: new Date(),
   });
 
   await refreshTokenRepository.create({
-    orgId: payload.sub,
+    userId: payload.sub,
     jti: newRefreshToken.jti,
     tokenHash: crypto.createHash('sha256').update(newRefreshToken.token).digest('hex'),
     expiresAt: newRefreshToken.expiresAt,
@@ -122,4 +136,12 @@ async function logout(token: string) {
   return;
 }
 
-export { login, refreshAccessToken, logout };
+async function getUser(userId: string): Promise<GetUserResponse> {
+  const user: Prisma.UserModel = await authRepository.findById(userId);
+
+  const { passwordHash: _passwordHash, createdAt: _createdAt, id: _id, ...safeResponse } = user;
+
+  return safeResponse;
+}
+
+export { signup, login, refreshAccessToken, logout, getUser };

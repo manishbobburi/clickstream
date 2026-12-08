@@ -18,10 +18,10 @@ class WriteKeyRepository extends BaseRepository<any> {
     return await prisma.writeKey.findMany(args);
   }
 
-  async findWriteKeyById(orgId: string, writeKeyId: string) {
+  async findWriteKeyById(projectId: string, writeKeyId: string) {
     return prisma.writeKey.findFirst({
       where: {
-        orgId,
+        projectId,
         id: writeKeyId,
       },
     });

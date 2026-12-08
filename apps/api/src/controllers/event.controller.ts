@@ -4,6 +4,18 @@ import { ingestionService, eventService } from '../services/index.js';
 import { AppError } from '../error/index.js';
 import successResponse from '../utils/common/success-response.js';
 
+function getProjectId(req: Request): string {
+  const projectId = Array.isArray(req.params.projectId)
+    ? req.params.projectId[0]
+    : req.params.projectId;
+
+  if (!projectId) {
+    throw new AppError('Project ID is required', StatusCodes.BAD_REQUEST, 'INVALID_PROJECT_ID');
+  }
+
+  return projectId;
+}
+
 async function ingestEvents(req: Request, res: Response) {
   const writeKey = req.body.write_key;
   const origin = req.headers.origin!;
@@ -18,20 +30,18 @@ async function ingestEvents(req: Request, res: Response) {
 }
 
 async function getEvents(req: Request, res: Response) {
-  const user = req.user!;
-  const orgId = user.sub;
+  const projectId = getProjectId(req);
 
-  const events = await eventService.getEvents(orgId, req.query);
+  const events = await eventService.getEvents(projectId, req.query);
 
   return res.status(StatusCodes.OK).json(successResponse(events));
 }
 
 async function getEventByEventId(req: Request, res: Response) {
-  const user = req.user!;
-  const orgId = user.sub;
-  const eventId = req.params.eventId as string;
+  const projectId = getProjectId(req);
+  const eventId = Array.isArray(req.params.eventId) ? req.params.eventId[0] : req.params.eventId;
 
-  const event = await eventService.getEventByEventId(orgId, eventId);
+  const event = await eventService.getEventByEventId(projectId, eventId);
 
   return res.status(StatusCodes.OK).json(successResponse(event));
 }

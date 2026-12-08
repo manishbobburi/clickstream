@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
+import { useActiveProject } from '@/features/projects/hooks';
 import {
   parseDashboardDateRange,
   setDashboardDateRange,
@@ -44,15 +45,18 @@ export function useDashboardDateRange() {
 }
 
 export function useOverview() {
+  const { activeProjectId } = useActiveProject();
   const { resolvedDateRange } = useDashboardDateRange();
 
   return useQuery({
-    queryKey: analyticsKeys.overview(resolvedDateRange),
-    queryFn: () => getOverview(resolvedDateRange),
+    queryKey: analyticsKeys.overview(activeProjectId ?? '', resolvedDateRange),
+    queryFn: () => getOverview(activeProjectId!, resolvedDateRange),
+    enabled: Boolean(activeProjectId),
   });
 }
 
 export function useEventTrend() {
+  const { activeProjectId } = useActiveProject();
   const [searchParams, setSearchParams] = useSearchParams();
   const { resolvedDateRange } = useDashboardDateRange();
 
@@ -76,8 +80,9 @@ export function useEventTrend() {
   );
 
   const queryResult = useQuery({
-    queryKey: analyticsKeys.eventTrend(query),
-    queryFn: () => getEventTrend(query),
+    queryKey: analyticsKeys.eventTrend(activeProjectId ?? '', query),
+    queryFn: () => getEventTrend(activeProjectId!, query),
+    enabled: Boolean(activeProjectId),
   });
 
   return {
@@ -88,6 +93,7 @@ export function useEventTrend() {
 }
 
 export function useTopPages() {
+  const { activeProjectId } = useActiveProject();
   const [searchParams, setSearchParams] = useSearchParams();
   const { resolvedDateRange } = useDashboardDateRange();
 
@@ -111,8 +117,9 @@ export function useTopPages() {
   );
 
   const queryResult = useQuery({
-    queryKey: analyticsKeys.topPages(query),
-    queryFn: () => getTopPages(query),
+    queryKey: analyticsKeys.topPages(activeProjectId ?? '', query),
+    queryFn: () => getTopPages(activeProjectId!, query),
+    enabled: Boolean(activeProjectId),
   });
 
   return {
@@ -123,6 +130,7 @@ export function useTopPages() {
 }
 
 export function useTopEvents() {
+  const { activeProjectId } = useActiveProject();
   const [searchParams, setSearchParams] = useSearchParams();
   const { resolvedDateRange } = useDashboardDateRange();
 
@@ -146,8 +154,9 @@ export function useTopEvents() {
   );
 
   const queryResult = useQuery({
-    queryKey: analyticsKeys.topEvents(query),
-    queryFn: () => getTopEvents(query),
+    queryKey: analyticsKeys.topEvents(activeProjectId ?? '', query),
+    queryFn: () => getTopEvents(activeProjectId!, query),
+    enabled: Boolean(activeProjectId),
   });
 
   return {
@@ -158,6 +167,7 @@ export function useTopEvents() {
 }
 
 export function useBreakdown() {
+  const { activeProjectId } = useActiveProject();
   const [searchParams, setSearchParams] = useSearchParams();
   const { resolvedDateRange } = useDashboardDateRange();
 
@@ -181,8 +191,9 @@ export function useBreakdown() {
   );
 
   const queryResult = useQuery({
-    queryKey: analyticsKeys.breakdown(query),
-    queryFn: () => getBreakdown(query),
+    queryKey: analyticsKeys.breakdown(activeProjectId ?? '', query),
+    queryFn: () => getBreakdown(activeProjectId!, query),
+    enabled: Boolean(activeProjectId),
   });
 
   return {

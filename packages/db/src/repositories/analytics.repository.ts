@@ -12,10 +12,10 @@ import { prisma, Prisma } from '../client.js';
 
 class AnalyticsRepository {
   private buildWhere(filters: OverviewFilters): Prisma.EventWhereInput {
-    const { orgId, from, to } = filters;
+    const { projectId, from, to } = filters;
 
     return {
-      orgId,
+      projectId,
       ...(from || to
         ? {
             timestamp: {
@@ -50,10 +50,10 @@ class AnalyticsRepository {
   } as const;
 
   async getOverview(filters: OverviewFilters) {
-    const { orgId, from, to } = filters;
+    const { projectId, from, to } = filters;
 
     const where = Prisma.sql`
-            WHERE org_id = ${orgId}
+            WHERE project_id = ${projectId}
             ${from ? Prisma.sql`AND timestamp >= ${from}` : Prisma.empty}
             ${to ? Prisma.sql`AND timestamp < ${to}` : Prisma.empty}
         `;
@@ -91,7 +91,7 @@ class AnalyticsRepository {
   }
 
   async getEventTrend(query: EventTrendQuery) {
-    const { orgId, from, to, interval } = query;
+    const { projectId, from, to, interval } = query;
 
     const groupBy = this.getDateTruncExpression(interval);
 
@@ -102,12 +102,12 @@ class AnalyticsRepository {
       }[]
     >(Prisma.sql`
       SELECT DATE_TRUNC(${Prisma.raw(groupBy)}, timestamp) AS period, COUNT(*) AS events FROM events
-      WHERE org_id = ${orgId} AND timestamp >= ${from} AND timestamp < ${to} GROUP BY period ORDER BY period ASC
+      WHERE project_id = ${projectId} AND timestamp >= ${from} AND timestamp < ${to} GROUP BY period ORDER BY period ASC
     `);
   }
 
   async getBreakdown(query: BreakdownQuery) {
-    const { orgId, from, to, dimension } = query;
+    const { projectId, from, to, dimension } = query;
 
     const column = Prisma.raw(this.breakdownColumns[dimension]);
 
@@ -118,15 +118,15 @@ class AnalyticsRepository {
       }[]
     >(Prisma.sql`
       SELECT ${column} AS label, COUNT(*) as count FROM events 
-      WHERE org_id = ${orgId} AND timestamp >= ${from} AND timestamp < ${to} GROUP BY ${column} ORDER BY count DESC
+      WHERE project_id = ${projectId} AND timestamp >= ${from} AND timestamp < ${to} GROUP BY ${column} ORDER BY count DESC
     `);
   }
 
   async getTopEvents(query: TopEventsQuery) {
-    const { orgId, from, to, k } = query;
+    const { projectId, from, to, k } = query;
 
     const where = Prisma.sql`
-      WHERE org_id = ${orgId}
+      WHERE project_id = ${projectId}
       ${from ? Prisma.sql`AND timestamp >= ${from}` : Prisma.empty}
       ${to ? Prisma.sql`AND timestamp < ${to}` : Prisma.empty}
     `;
@@ -138,10 +138,10 @@ class AnalyticsRepository {
   }
 
   async getTopPages(query: TopPagesQuery) {
-    const { orgId, from, to, k } = query;
+    const { projectId, from, to, k } = query;
 
     const where = Prisma.sql`
-      WHERE org_id = ${orgId}
+      WHERE project_id = ${projectId}
       ${from ? Prisma.sql`AND timestamp >= ${from}` : Prisma.empty}
       ${to ? Prisma.sql`AND timestamp < ${to}` : Prisma.empty}
     `;

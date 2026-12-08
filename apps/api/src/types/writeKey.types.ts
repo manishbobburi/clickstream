@@ -1,5 +1,5 @@
 export interface CreateWriteKeyDto {
-  orgId: string;
+  projectId: string;
   label: string;
   allowedDomains: string[];
 }

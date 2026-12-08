@@ -4,7 +4,7 @@ interface OverviewQuery {
 }
 
 interface OverviewFilters {
-  orgId: string;
+  projectId: string;
   from: Date;
   to: Date;
 }
@@ -19,7 +19,7 @@ interface OverviewResponse {
 type TrendInterval = 'hour' | 'day' | 'week' | 'month';
 
 interface EventTrendQuery {
-  orgId: string;
+  projectId: string;
   from: Date;
   to: Date;
   interval: TrendInterval;
@@ -35,7 +35,7 @@ type EventTrendResponse = EventTrendPoint[];
 type BreakdownDimension = 'device' | 'browser' | 'os' | 'referrer' | 'language';
 
 interface BreakdownQuery {
-  orgId: string;
+  projectId: string;
   from: Date;
   to: Date;
   dimension: BreakdownDimension;
@@ -49,7 +49,7 @@ interface BreakdownRecord {
 type BreakdownResponse = BreakdownRecord[];
 
 interface TopEventsQuery {
-  orgId: string;
+  projectId: string;
   from: Date;
   to: Date;
   k: number;
@@ -72,7 +72,7 @@ interface TopEventRecord {
 }
 
 interface TopPagesQuery {
-  orgId: string;
+  projectId: string;
   from: Date;
   to: Date;
   k: number;

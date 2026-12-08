@@ -1,20 +1,25 @@
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { SidebarTrigger } from '@/components/ui/sidebar';
-import { navigation } from '@/router/navigation';
-import { DateRangeSelector } from '@/features/analytics/components/DateRangeSelector';
+import { matchPath, useLocation } from 'react-router-dom';
+import { FileDown, PlusIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { PlusIcon, FileDown } from 'lucide-react';
-
-import { CreateWriteKeyDialog } from '@/features/write-keys/components/CreateWriteKeyDialog';
+import { SidebarTrigger } from '@/components/ui/sidebar';
+import { DateRangeSelector } from '@/features/analytics/components/DateRangeSelector';
 import { ExportEventsDialog } from '@/features/events/components/ExportEventsDialog';
+import { useActiveProject } from '@/features/projects/hooks';
+import { CreateWriteKeyDialog } from '@/features/write-keys/components/CreateWriteKeyDialog';
+import { navigation } from '@/router/navigation';
 
 export function AppHeader() {
   const location = useLocation();
-  const activeNavItem = navigation.find((item) => item.url === location.pathname);
+  const { activeProject } = useActiveProject();
+  const activeNavItem = navigation.find(
+    (item) =>
+      matchPath({ path: `/projects/:projectId/${item.path}`, end: true }, location.pathname) ||
+      matchPath({ path: `/${item.path}`, end: true }, location.pathname)
+  );
   const pageTitle = activeNavItem ? activeNavItem.title : 'Dashboard';
-  const header = activeNavItem?.header;
+  const header = activeProject ? activeNavItem?.header : undefined;
   const [createWriteKeyOpen, setCreateWriteKeyOpen] = useState(false);
   const [exportEventsOpen, setExportEventsOpen] = useState(false);
 
@@ -22,7 +27,7 @@ export function AppHeader() {
     <header className="flex h-14 items-center border-b px-6">
       <SidebarTrigger className="md:hidden" />
 
-      <h1 className="ml-4 md:ml-0 text-lg font-semibold">{pageTitle}</h1>
+      <h1 className="ml-4 text-lg font-semibold md:ml-0">{pageTitle}</h1>
 
       <div className="ml-auto space-x-2">
         {header?.dateFilter && <DateRangeSelector />}

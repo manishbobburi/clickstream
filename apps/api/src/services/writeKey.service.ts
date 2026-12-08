@@ -64,10 +64,10 @@ async function validateWriteKey(origin: string, writeKey: string) {
   return record;
 }
 
-async function listWriteKeys(orgId: string) {
+async function listWriteKeys(projectId: string) {
   const writeKeys = await writeKeyRepository.findWriteKeys({
     where: {
-      orgId,
+      projectId,
     },
     select: {
       id: true,
@@ -86,8 +86,8 @@ async function listWriteKeys(orgId: string) {
   return writeKeys;
 }
 
-async function revokeWriteKey(orgId: string, writeKeyId: string) {
-  const writeKeyRecord = await writeKeyRepository.findWriteKeyById(orgId, writeKeyId);
+async function revokeWriteKey(projectId: string, writeKeyId: string) {
+  const writeKeyRecord = await writeKeyRepository.findWriteKeyById(projectId, writeKeyId);
 
   if (!writeKeyRecord) {
     throw new AppError('Write key not found', StatusCodes.NOT_FOUND, 'WRITE_KEY_NOT_FOUND');

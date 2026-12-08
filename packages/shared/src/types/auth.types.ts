@@ -1,4 +1,4 @@
-export interface GetOrganizationResponse {
+export interface GetUserResponse {
   name: string;
   email: string;
   isVerified: boolean;
