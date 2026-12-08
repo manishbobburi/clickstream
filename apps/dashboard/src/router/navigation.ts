@@ -3,7 +3,7 @@ import { Activity, KeyRound, LayoutDashboard } from 'lucide-react';
 export const navigation = [
   {
     title: 'Dashboard',
-    url: '/',
+    path: 'dashboard',
     icon: LayoutDashboard,
     header: {
       dateFilter: true,
@@ -13,7 +13,7 @@ export const navigation = [
   },
   {
     title: 'Events',
-    url: '/events',
+    path: 'events',
     icon: Activity,
     header: {
       dateFilter: false,
@@ -23,7 +23,7 @@ export const navigation = [
   },
   {
     title: 'Write Keys',
-    url: '/write-keys',
+    path: 'write-keys',
     icon: KeyRound,
     header: {
       dateFilter: false,
@@ -32,3 +32,9 @@ export const navigation = [
     },
   },
 ] as const;
+
+export type NavPath = (typeof navigation)[number]['path'];
+
+export function getProjectRoute(projectId: string, path: NavPath = 'dashboard'): string {
+  return `/projects/${projectId}/${path}`;
+}

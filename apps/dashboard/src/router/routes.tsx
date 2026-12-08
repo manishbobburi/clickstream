@@ -1,15 +1,17 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 
-import RootLayout from './RootLayout';
-import ProtectedRoute from './ProtectedRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { LoginPage } from '@/pages/LoginPage';
-import { SignupPage } from '@/pages/SignupPage';
+import { ProjectEntry } from '@/features/projects/components/ProjectEntry';
+import { ProjectRouteGuard } from '@/features/projects/components/ProjectRouteGuard';
 import { Dashboard } from '@/pages/Dashboard';
 import { EventsPage } from '@/pages/Events';
+import { LoginPage } from '@/pages/LoginPage';
+import { SignupPage } from '@/pages/SignupPage';
 import { WriteKeysPage } from '@/pages/WriteKeys';
+import { PageNotFound } from '@/pages/PageNotFound';
 
-import { ProjectProvider } from '@/features/projects/project-provider';
+import ProtectedRoute from './ProtectedRoute';
+import RootLayout from './RootLayout';
 
 export const router = createBrowserRouter([
   {
@@ -26,29 +28,62 @@ export const router = createBrowserRouter([
       {
         element: (
           <ProtectedRoute>
-            <ProjectProvider>
-              <AppLayout />
-            </ProjectProvider>
+            <AppLayout />
           </ProtectedRoute>
         ),
         children: [
           {
             index: true,
-            element: <Dashboard />,
+            element: <ProjectEntry section="dashboard" />,
+          },
+          {
+            path: 'dashboard',
+            element: <ProjectEntry section="dashboard" />,
           },
           {
             path: 'events',
-            element: <EventsPage />,
+            element: <ProjectEntry section="events" />,
           },
           {
             path: 'write-keys',
-            element: <WriteKeysPage />,
+            element: <ProjectEntry section="write-keys" />,
+          },
+        ],
+      },
+      {
+        path: 'projects/:projectId',
+        element: (
+          <ProtectedRoute>
+            <ProjectRouteGuard />
+          </ProtectedRoute>
+        ),
+        children: [
+          {
+            element: <AppLayout />,
+            children: [
+              {
+                index: true,
+                element: <Navigate to="dashboard" replace />,
+              },
+              {
+                path: 'dashboard',
+                element: <Dashboard />,
+              },
+              {
+                path: 'events',
+                element: <EventsPage />,
+              },
+              {
+                path: 'write-keys',
+                element: <WriteKeysPage />,
+              },
+            ],
           },
         ],
       },
       {
         path: '*',
-        element: <h1>Not found</h1>,
+        element: <PageNotFound />,
       },
     ],
   },

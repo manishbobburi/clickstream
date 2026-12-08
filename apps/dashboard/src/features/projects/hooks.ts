@@ -1,8 +1,10 @@
+import { useCallback } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/auth-provider';
+import { getProjectRoute, navigation, type NavPath } from '@/router/navigation';
 import { createProject, getProjects, uploadProjectLogo } from './api';
-import { useProjectContext } from './project-provider';
 import type { CreateProjectPayload, CreateProjectResult } from './types';
 
 export function useProjects() {
@@ -16,11 +18,29 @@ export function useProjects() {
 }
 
 export function useActiveProject() {
-  const { activeProjectId, setActiveProjectId } = useProjectContext();
+  const { projectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { data: projects = [], isPending, isError, error, refetch } = useProjects();
 
-  const activeProject =
-    projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? null;
+  const activeProject = projectId
+    ? (projects.find((project) => project.id === projectId) ?? null)
+    : (projects[0] ?? null);
+
+  const setActiveProjectId = useCallback(
+    (nextProjectId: string | null) => {
+      if (!nextProjectId) {
+        navigate('/');
+        return;
+      }
+
+      const currentSection: NavPath =
+        navigation.find((item) => location.pathname.endsWith(`/${item.path}`))?.path ?? 'dashboard';
+
+      navigate(getProjectRoute(nextProjectId, currentSection));
+    },
+    [location.pathname, navigate]
+  );
 
   return {
     projects,
@@ -36,7 +56,7 @@ export function useActiveProject() {
 
 export function useCreateProject() {
   const queryClient = useQueryClient();
-  const { setActiveProjectId } = useProjectContext();
+  const navigate = useNavigate();
 
   return useMutation({
     mutationFn: async ({
@@ -64,7 +84,7 @@ export function useCreateProject() {
       await queryClient.invalidateQueries({
         queryKey: ['projects'],
       });
-      setActiveProjectId(project.id);
+      navigate(getProjectRoute(project.id, 'dashboard'));
     },
   });
 }
