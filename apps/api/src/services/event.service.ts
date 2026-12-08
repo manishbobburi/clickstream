@@ -3,7 +3,7 @@ import { EventFilters, GetEventSchema } from '@click-stream/shared';
 import { AppError } from '../error/index.js';
 import { StatusCodes } from 'http-status-codes';
 
-async function getEvents(orgId: string, reqQuery: unknown) {
+async function getEvents(projectId: string, reqQuery: unknown) {
   const result = GetEventSchema.safeParse(reqQuery);
 
   if (!result.success) {
@@ -29,7 +29,7 @@ async function getEvents(orgId: string, reqQuery: unknown) {
   }
 
   const filters: EventFilters = {
-    orgId,
+    projectId,
     skip: (query.page - 1) * query.limit,
     take: query.limit,
     sort: query.sort,
@@ -64,8 +64,8 @@ async function getEvents(orgId: string, reqQuery: unknown) {
   };
 }
 
-async function getEventByEventId(orgId: string, eventId: string) {
-  const event = await eventRepository.findByEventId(orgId, eventId);
+async function getEventByEventId(projectId: string, eventId: string) {
+  const event = await eventRepository.findByEventId(projectId, eventId);
 
   if (!event) {
     throw new AppError('Event not found', StatusCodes.NOT_FOUND, 'EVENT_NOT_FOUND');

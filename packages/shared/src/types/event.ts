@@ -8,7 +8,7 @@ export interface NormalizedEvent {
   eventId: string;
   event: string;
   timestamp: Date;
-  orgId: string;
+  projectId: string;
   anonId: string;
   sessionId: string;
   userId?: string;
@@ -40,7 +40,7 @@ export interface NormalizedEvent {
 }
 
 export interface EventFilters {
-  orgId: string;
+  projectId: string;
   event?: string;
   userId?: string;
   anonId?: string;

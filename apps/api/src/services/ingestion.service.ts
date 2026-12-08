@@ -10,7 +10,7 @@ async function ingest(writeKey: string, origin: string, events: EventInput[]) {
   const validatedEvents = validationService.validateBatch(events);
 
   const normalizedEvents = normalizationService.normalizeBatch(
-    writeKeyRecord.orgId,
+    writeKeyRecord.projectId,
     validatedEvents
   );
 
