@@ -6,13 +6,24 @@ import { CreateWriteKeyDto } from '../types/index.js';
 import { AppError } from '../error/index.js';
 import successResponse from '../utils/common/success-response.js';
 
+function getProjectId(req: Request): string {
+  const projectId = Array.isArray(req.params.projectId)
+    ? req.params.projectId[0]
+    : req.params.projectId;
+
+  if (!projectId) {
+    throw new AppError('Project ID is required', StatusCodes.BAD_REQUEST, 'INVALID_PROJECT_ID');
+  }
+
+  return projectId;
+}
+
 async function createWriteKey(req: Request, res: Response) {
   const { label, allowedDomains } = req.body;
-  const user = req.user!;
-  const orgId = user.sub;
+  const projectId = getProjectId(req);
 
   const payload: CreateWriteKeyDto = {
-    orgId,
+    projectId,
     label,
     allowedDomains,
   };
@@ -27,10 +38,9 @@ async function createWriteKey(req: Request, res: Response) {
 }
 
 async function listWriteKeys(req: Request, res: Response) {
-  const user = req.user!;
-  const orgId = user.sub;
+  const projectId = getProjectId(req);
 
-  const writeKeys = await writeKeyService.listWriteKeys(orgId);
+  const writeKeys = await writeKeyService.listWriteKeys(projectId);
 
   return res.status(StatusCodes.OK).json(
     successResponse({
@@ -40,8 +50,7 @@ async function listWriteKeys(req: Request, res: Response) {
 }
 
 async function revokeWriteKey(req: Request, res: Response) {
-  const user = req.user!;
-  const orgId = user.sub;
+  const projectId = getProjectId(req);
 
   const parsed = WriteKeyIdSchema.safeParse(req.params.writeKeyId);
 
@@ -49,7 +58,7 @@ async function revokeWriteKey(req: Request, res: Response) {
     throw new AppError('Invalid write key ID', StatusCodes.BAD_REQUEST, 'INVALID_WRITE_KEY_ID');
   }
 
-  await writeKeyService.revokeWriteKey(orgId, parsed.data);
+  await writeKeyService.revokeWriteKey(projectId, parsed.data);
 
   return res.status(StatusCodes.OK).json(successResponse({}));
 }
