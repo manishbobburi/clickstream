@@ -13,8 +13,8 @@ import { DATE_RANGE_LABELS, formatDateForUrl } from '../date-range';
 import { type DashboardDateRange, type DateRangePreset } from '../types';
 
 const PRESET_OPTIONS: DateRangePreset[] = [
+  'last-24-hours',
   'today',
-  'yesterday',
   'last-7-days',
   'last-30-days',
   'last-90-days',
