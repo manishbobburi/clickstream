@@ -1,5 +1,8 @@
 import {
+  subHours,
+  startOfHour,
   addDays,
+  addHours,
   addMonths,
   format,
   isValid,
@@ -23,8 +26,8 @@ export const DEFAULT_DATE_RANGE: DashboardDateRange = {
 };
 
 export const DATE_RANGE_LABELS: Record<DateRangePreset, string> = {
+  'last-24-hours': 'Last 24 hrs',
   today: 'Today',
-  yesterday: 'Yesterday',
   'last-7-days': 'Last 7 days',
   'last-30-days': 'Last 30 days',
   'last-90-days': 'Last 90 days',
@@ -109,8 +112,9 @@ export function resolveDashboardDateRange(
       return createRange(startOfDay(zonedNow), addDays(startOfDay(zonedNow), 1), timezone);
     }
 
-    case 'yesterday': {
-      return createRange(subDays(today, 1), today, timezone);
+    case 'last-24-hours': {
+      const currentHour = startOfHour(zonedNow);
+      return createRange(subHours(currentHour, 23), addHours(currentHour, 1), timezone);
     }
 
     case 'last-7-days': {

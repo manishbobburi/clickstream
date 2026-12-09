@@ -12,8 +12,8 @@ export type {
 } from '@click-stream/shared';
 
 export const DATE_RANGE_PRESETS = [
+  'last-24-hours',
   'today',
-  'yesterday',
   'last-7-days',
   'last-30-days',
   'last-90-days',
