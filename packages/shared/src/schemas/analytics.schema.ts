@@ -33,7 +33,24 @@ export const RequiredDateRangeSchema = z
     path: ['from'],
   });
 
-export const GetOverviewQuerySchema = RequiredDateRangeSchema;
+export const GetOverviewQuerySchema = RequiredDateRangeSchema.extend({
+  prevFrom: z.coerce.date().optional(),
+  prevTo: z.coerce.date().optional(),
+  timezone: z.string().default('UTC'),
+})
+  .refine((q) => (q.prevFrom === undefined) === (q.prevTo === undefined), {
+    message: "Provide both 'prevFrom' and 'prevTo', or neither.",
+    path: ['prevFrom'],
+  })
+  .refine((q) => !q.prevFrom || !q.prevTo || (q.prevFrom < q.prevTo && q.prevTo <= q.from), {
+    message: 'Previous range must be valid and must not overlap the current range.',
+    path: ['prevFrom'],
+  })
+  .transform(({ from, to, prevFrom, prevTo, timezone }) => ({
+    current: { from, to },
+    previous: prevFrom && prevTo ? { from: prevFrom, to: prevTo } : undefined,
+    timezone,
+  }));
 
 export const EventTrendQuerySchema = RequiredDateRangeSchema.extend({
   interval: z.enum(['hour', 'day', 'week', 'month']),

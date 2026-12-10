@@ -1,7 +1,8 @@
 import { analyticsRepository } from '@click-stream/db';
 import {
   OverviewQuery,
-  OverviewFilters,
+  MetricComparison,
+  PeriodTotals,
   OverviewResponse,
   EventTrendQuery,
   TrendInterval,
@@ -17,17 +18,32 @@ import {
 } from '@click-stream/shared';
 
 async function getOverview(projectId: string, query: OverviewQuery): Promise<OverviewResponse> {
-  const { from, to } = query;
+  const { current, previous } = query;
 
-  const filters: OverviewFilters = {
-    projectId,
-    from,
-    to,
+  const totals = await analyticsRepository.getOverview({ projectId, current, previous });
+
+  const cur = derive(totals.current);
+  const prev = totals.previous ? derive(totals.previous) : null;
+  const prevHasData = (totals.previous?.sessions ?? 0) > 0;
+
+  return {
+    visitors: compare(cur.visitors, prev?.visitors ?? null, 'count', prevHasData),
+    sessions: compare(cur.sessions, prev?.sessions ?? null, 'count', prevHasData),
+    pageviews: compare(cur.pageviews, prev?.pageviews ?? null, 'count', prevHasData),
+    viewsPerSession: compare(
+      cur.viewsPerSession,
+      prev?.viewsPerSession ?? null,
+      'count',
+      prevHasData
+    ),
+    bounceRate: compare(cur.bounceRate, prev?.bounceRate ?? null, 'rate', prevHasData),
+    avgSessionDuration: compare(
+      cur.avgSessionDuration,
+      prev?.avgSessionDuration ?? null,
+      'count',
+      prevHasData
+    ),
   };
-
-  const overview = await analyticsRepository.getOverview(filters);
-
-  return overview;
 }
 
 async function getEventTrend(query: EventTrendQuery): Promise<EventTrendResponse> {
@@ -67,8 +83,7 @@ async function getTopEvents(query: TopEventsQuery): Promise<TopEventsResponse> {
     analyticsRepository.getTopEvents(query),
     analyticsRepository.getTotalEvents({
       projectId: query.projectId,
-      from: query.from,
-      to: query.to,
+      current: { from: query.from, to: query.to },
     }),
   ]);
 
@@ -158,6 +173,41 @@ function floorToInterval(date: Date, interval: TrendInterval): Date {
   }
 
   return result;
+}
+
+function compare(
+  cur: number,
+  prev: number | null,
+  kind: 'count' | 'rate',
+  prevHasData = true
+): MetricComparison {
+  if (prev === null) return { current: cur, previous: null, delta: null, deltaType: null };
+
+  if (!prevHasData)
+    return { current: cur, previous: 0, delta: null, deltaType: cur === 0 ? null : 'new' };
+
+  if (kind === 'rate') return { current: cur, previous: prev, delta: cur - prev, deltaType: 'pp' };
+
+  if (prev === 0) {
+    if (cur === 0) return { current: cur, previous: 0, delta: 0, deltaType: 'percent' };
+
+    return { current: cur, previous: 0, delta: null, deltaType: 'new' };
+  }
+
+  return { current: cur, previous: prev, delta: ((cur - prev) / prev) * 100, deltaType: 'percent' };
+}
+
+const safeDiv = (a: number, b: number) => (b === 0 ? 0 : a / b);
+
+function derive(t: PeriodTotals) {
+  return {
+    visitors: t.visitors,
+    sessions: t.sessions,
+    pageviews: t.pageviews,
+    viewsPerSession: safeDiv(t.pageviews, t.sessions),
+    bounceRate: safeDiv(t.bouncedSessions, t.sessions) * 100,
+    avgSessionDuration: t.avgDurationS,
+  };
 }
 
 export { getOverview, getEventTrend, getBreakdown, getTopEvents, getTopPages };

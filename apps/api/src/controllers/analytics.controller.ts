@@ -52,9 +52,9 @@ function parseQuery<TSchema extends z.ZodTypeAny>(
 
 async function getOverview(req: Request, res: Response) {
   const projectId = getProjectId(req);
-  const { from, to } = parseQuery(GetOverviewQuerySchema, req.query);
+  const { current, previous } = parseQuery(GetOverviewQuerySchema, req.query);
 
-  const query: OverviewQuery = { from, to };
+  const query: OverviewQuery = { current, previous };
   const overview = await analyticsService.getOverview(projectId, query);
 
   return res.status(StatusCodes.OK).json(successResponse(overview));
