@@ -7,6 +7,7 @@ import {
   parseDashboardDateRange,
   setDashboardDateRange,
   resolveDashboardDateRange,
+  getPreviousRange,
 } from './date-range';
 import { parseEventTrendInterval, setEventTrendInterval } from './event-trend';
 import { parseTopPagesK, setTopPagesK } from './top-pages';
@@ -28,6 +29,13 @@ export function useDashboardDateRange() {
 
   const resolvedDateRange = useMemo(() => resolveDashboardDateRange(dateRange), [dateRange]);
 
+  const comparison = useMemo(() => {
+    const now = new Date();
+
+    now.setSeconds(0, 0);
+    return getPreviousRange(dateRange.preset, resolvedDateRange, now);
+  }, [dateRange.preset, resolvedDateRange]);
+
   const setDateRange = useCallback(
     (nextRange: DashboardDateRange) => {
       const nextParams = setDashboardDateRange(searchParams, nextRange);
@@ -40,18 +48,20 @@ export function useDashboardDateRange() {
   return {
     dateRange,
     resolvedDateRange,
+    comparison,
     setDateRange,
   };
 }
 
 export function useOverview() {
   const { activeProjectId } = useActiveProject();
-  const { resolvedDateRange } = useDashboardDateRange();
+  const { comparison } = useDashboardDateRange();
 
   return useQuery({
-    queryKey: analyticsKeys.overview(activeProjectId ?? '', resolvedDateRange),
-    queryFn: () => getOverview(activeProjectId!, resolvedDateRange),
+    queryKey: analyticsKeys.overview(activeProjectId ?? '', comparison),
+    queryFn: () => getOverview(activeProjectId!, comparison),
     enabled: Boolean(activeProjectId),
+    staleTime: 60_000,
   });
 }
 

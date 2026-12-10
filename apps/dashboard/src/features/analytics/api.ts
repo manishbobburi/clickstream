@@ -17,7 +17,14 @@ export async function getOverview(
   query: OverviewQuery
 ): Promise<OverviewResponse> {
   return api.get<OverviewResponse>(`/projects/${projectId}/analytics/overview`, {
-    params: { from: query.from.toISOString(), to: query.to.toISOString() },
+    params: {
+      from: query.current.from.toISOString(),
+      to: query.current.to.toISOString(),
+      ...(query.previous && {
+        prevFrom: query.previous.from.toISOString(),
+        prevTo: query.previous.to.toISOString(),
+      }),
+    },
   });
 }
 
