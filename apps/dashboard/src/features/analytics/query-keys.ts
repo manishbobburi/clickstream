@@ -14,8 +14,12 @@ export const analyticsKeys = {
       ...analyticsKeys.all,
       projectId,
       'overview',
-      query.from.toISOString(),
-      query.to.toISOString(),
+      {
+        from: query.current.from.toISOString(),
+        to: query.current.to.toISOString(),
+        prevFrom: query.previous?.from.toISOString() ?? null,
+        prevTo: query.previous?.to.toISOString() ?? null,
+      },
     ] as const,
 
   eventTrend: (projectId: string, query: EventTrendQuery) =>

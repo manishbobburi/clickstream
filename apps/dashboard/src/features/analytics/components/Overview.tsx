@@ -1,11 +1,70 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { QueryError } from '@/components/common/QueryError';
 
 import { OverviewSkeleton } from './OverviewSkeleton';
-import { useOverview } from '../hooks';
+import { DeltaBadge } from './DeltaBadge';
+import { useOverview, useDashboardDateRange } from '../hooks';
+import type { DateRangePreset, OverviewResponse } from '../types';
+import { formatNumber, formatPercent, formatDecimal, formatDuration } from '@/lib/utils';
+
+interface KpiConfig {
+  key: keyof OverviewResponse;
+  label: string;
+  format: (value: number) => string;
+  higherIsBetter: boolean;
+}
+
+export const KPIS: KpiConfig[] = [
+  { key: 'visitors', label: 'Visitors', format: formatNumber, higherIsBetter: true },
+  { key: 'sessions', label: 'Sessions', format: formatNumber, higherIsBetter: true },
+  { key: 'pageviews', label: 'Pageviews', format: formatNumber, higherIsBetter: true },
+  { key: 'bounceRate', label: 'Bounce rate', format: formatPercent, higherIsBetter: false },
+  {
+    key: 'avgSessionDuration',
+    label: 'Avg. session duration',
+    format: formatDuration,
+    higherIsBetter: true,
+  },
+  {
+    key: 'viewsPerSession',
+    label: 'Views per session',
+    format: (v) => formatDecimal(v, 2),
+    higherIsBetter: true,
+  },
+];
+
+function getComparisonLabel(preset: DateRangePreset) {
+  switch (preset) {
+    case 'last-24-hours':
+      return 'vs previous 24 hrs';
+    case 'today':
+      return 'vs same time yesterday';
+    case 'last-7-days':
+      return 'vs previous 7 days';
+    case 'last-30-days':
+      return 'vs previous 30 days';
+    case 'last-90-days':
+      return 'vs previous 90 days';
+    case 'this-month':
+      return 'vs same period last month';
+    case 'last-month':
+      return 'vs the month before';
+    case 'custom':
+      return 'vs previous period';
+  }
+}
 
 export function Overview() {
-  const { data, isPending, isError, refetch } = useOverview();
+  const { dateRange } = useDashboardDateRange();
+  const { data, isPending, isError, isFetching, refetch } = useOverview();
 
   if (isPending) {
     return <OverviewSkeleton />;
@@ -21,40 +80,36 @@ export function Overview() {
     );
   }
 
-  const metrics = [
-    {
-      label: 'Total Events',
-      value: data.totalEvents,
-    },
-    {
-      label: 'Users',
-      value: data.uniqueUsers,
-    },
-    {
-      label: 'Anonymous Users',
-      value: data.anonymousUsers,
-    },
-    {
-      label: 'Sessions',
-      value: data.sessions,
-    },
-  ];
+  const comparisonLabel = getComparisonLabel(dateRange.preset);
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {metrics.map((metric) => (
-        <Card key={metric.label}>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {metric.label}
-            </CardTitle>
-          </CardHeader>
+    <div
+      className={cn(
+        'grid gap-6 transition-opacity sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6',
+        isFetching && 'opacity-60'
+      )}
+    >
+      {KPIS.map(({ key, label, format, higherIsBetter }) => {
+        const metric = data[key];
 
-          <CardContent>
-            <p className="text-2xl font-semibold tracking-tight">{metric.value.toLocaleString()}</p>
-          </CardContent>
-        </Card>
-      ))}
+        return (
+          <Card key={key} className="@container/card">
+            <CardHeader>
+              <CardDescription>{label}</CardDescription>
+              <CardTitle className="text-2xl  tabular-nums @[250px]/card:text-3xl">
+                {format(metric.current)}
+              </CardTitle>
+              <CardAction>
+                <DeltaBadge metric={metric} higherIsBetter={higherIsBetter} />
+              </CardAction>
+            </CardHeader>
+
+            {metric.previous !== null && (
+              <CardFooter className="text-sm text-muted-foreground">{comparisonLabel}</CardFooter>
+            )}
+          </Card>
+        );
+      })}
     </div>
   );
 }

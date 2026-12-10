@@ -1,19 +1,43 @@
 interface OverviewQuery {
-  from: Date;
-  to: Date;
+  current: { from: Date; to: Date };
+  previous?: { from: Date; to: Date };
 }
 
 interface OverviewFilters {
   projectId: string;
-  from: Date;
-  to: Date;
+  current: { from: Date; to: Date };
+  previous?: { from: Date; to: Date };
+}
+
+type DeltaType = 'percent' | 'pp' | 'new' | null;
+
+interface MetricComparison {
+  current: number;
+  previous: number | null;
+  delta: number | null;
+  deltaType: DeltaType;
 }
 
 interface OverviewResponse {
-  totalEvents: number;
-  uniqueUsers: number;
-  anonymousUsers: number;
+  visitors: MetricComparison;
+  sessions: MetricComparison;
+  pageviews: MetricComparison;
+  viewsPerSession: MetricComparison;
+  bounceRate: MetricComparison;
+  avgSessionDuration: MetricComparison;
+}
+
+interface PeriodTotals {
+  visitors: number;
   sessions: number;
+  pageviews: number;
+  bouncedSessions: number;
+  avgDurationS: number;
+}
+
+interface OverviewTotals {
+  current: PeriodTotals;
+  previous: PeriodTotals | null;
 }
 
 type TrendInterval = 'hour' | 'day' | 'week' | 'month';
@@ -98,6 +122,9 @@ export {
   OverviewQuery,
   OverviewFilters,
   OverviewResponse,
+  MetricComparison,
+  OverviewTotals,
+  PeriodTotals,
   TrendInterval,
   EventTrendQuery,
   EventTrendPoint,

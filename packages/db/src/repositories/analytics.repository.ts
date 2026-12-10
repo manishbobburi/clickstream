@@ -1,5 +1,7 @@
 import {
   OverviewFilters,
+  PeriodTotals,
+  OverviewTotals,
   EventTrendQuery,
   TrendInterval,
   BreakdownQuery,
@@ -10,22 +12,15 @@ import {
 } from '@click-stream/shared';
 import { prisma, Prisma } from '../client.js';
 
-class AnalyticsRepository {
-  private buildWhere(filters: OverviewFilters): Prisma.EventWhereInput {
-    const { projectId, from, to } = filters;
+const EMPTY_TOTALS: PeriodTotals = {
+  visitors: 0,
+  sessions: 0,
+  pageviews: 0,
+  bouncedSessions: 0,
+  avgDurationS: 0,
+};
 
-    return {
-      projectId,
-      ...(from || to
-        ? {
-            timestamp: {
-              ...(from && { gte: from }),
-              ...(to && { lt: to }),
-            },
-          }
-        : {}),
-    };
-  }
+class AnalyticsRepository {
   private getDateTruncExpression(interval: TrendInterval) {
     switch (interval) {
       case 'hour':
@@ -49,44 +44,87 @@ class AnalyticsRepository {
     referrer: 'referrer',
   } as const;
 
-  async getOverview(filters: OverviewFilters) {
-    const { projectId, from, to } = filters;
+  async getOverview(filters: OverviewFilters): Promise<OverviewTotals> {
+    const { projectId, current, previous } = filters;
+    const { from, to } = current;
+    const pFrom = previous?.from ?? from;
+    const pTo = previous?.to ?? from;
 
-    const where = Prisma.sql`
-            WHERE project_id = ${projectId}
-            ${from ? Prisma.sql`AND timestamp >= ${from}` : Prisma.empty}
-            ${to ? Prisma.sql`AND timestamp < ${to}` : Prisma.empty}
-        `;
-
-    const result = await prisma.$queryRaw<
+    const rows = await prisma.$queryRaw<
       {
-        totalEvents: bigint;
-        uniqueUsers: bigint;
-        anonymousUsers: bigint;
-        sessions: bigint;
+        period: 'cur' | 'prev';
+        sessions: number;
+        pageviews: number;
+        bounced_sessions: number;
+        avg_duration_s: number;
+        visitors: number;
       }[]
     >(Prisma.sql`
-      SELECT
-        COUNT(*) AS "totalEvents",
-        COUNT(DISTINCT user_id) FILTER (WHERE user_id IS NOT NULL) AS "uniqueUsers",
-        COUNT(DISTINCT anon_id) FILTER (WHERE user_id IS NULL AND anon_id IS NOT NULL) AS "anonymousUsers",
-        COUNT(DISTINCT session_id) AS "sessions"
-      FROM events ${where};
-    `);
+      WITH
+        scoped AS (
+          SELECT
+            session_id, anon_id, event, timestamp,
+          CASE
+            WHEN timestamp >= ${from}  AND timestamp < ${to}  THEN 'cur'
+            WHEN timestamp >= ${pFrom} AND timestamp < ${pTo} THEN 'prev'
+          END AS period
+          FROM events
+          WHERE project_id = ${projectId}
+            AND ((timestamp >= ${from}  AND timestamp < ${to})
+            OR (timestamp >= ${pFrom} AND timestamp < ${pTo}))
+        ),
+        per_session AS (
+          SELECT
+            period, session_id,
+            COUNT(*)                                      AS events,
+            COUNT(*) FILTER (WHERE event = 'page_viewed') AS pageviews,
+            EXTRACT(EPOCH FROM MAX(timestamp) - MIN(timestamp)) AS duration_s
+          FROM scoped
+          GROUP BY period, session_id
+        ),
+        visitors AS (
+          SELECT period, COUNT(DISTINCT anon_id) AS visitors
+          FROM scoped
+          GROUP BY period
+        )
+        SELECT
+          s.period,
+          COUNT(*)::int                                   AS sessions,
+          COALESCE(SUM(s.pageviews), 0)::int              AS pageviews,
+          (COUNT(*) FILTER (WHERE s.events = 1))::int     AS bounced_sessions,
+          COALESCE(AVG(s.duration_s), 0)::float8          AS avg_duration_s,
+          MAX(v.visitors)::int                            AS visitors
+        FROM per_session s
+        JOIN visitors v USING (period)
+        GROUP BY s.period
+      `);
 
-    const overview = result[0];
+    const toTotals = (row?: (typeof rows)[number]): PeriodTotals =>
+      row
+        ? {
+            visitors: row.visitors,
+            sessions: row.sessions,
+            pageviews: row.pageviews,
+            bouncedSessions: row.bounced_sessions,
+            avgDurationS: row.avg_duration_s,
+          }
+        : EMPTY_TOTALS;
 
     return {
-      totalEvents: Number(overview.totalEvents),
-      uniqueUsers: Number(overview.uniqueUsers),
-      anonymousUsers: Number(overview.anonymousUsers),
-      sessions: Number(overview.sessions),
+      current: toTotals(rows.find((r) => r.period === 'cur')),
+      previous: previous ? toTotals(rows.find((r) => r.period === 'prev')) : null,
     };
   }
 
   async getTotalEvents(filters: OverviewFilters) {
     return prisma.event.count({
-      where: this.buildWhere(filters),
+      where: {
+        projectId: filters.projectId,
+        timestamp: {
+          gte: filters.current.from,
+          lt: filters.current.to,
+        },
+      },
     });
   }
 
@@ -144,6 +182,7 @@ class AnalyticsRepository {
       WHERE project_id = ${projectId}
       ${from ? Prisma.sql`AND timestamp >= ${from}` : Prisma.empty}
       ${to ? Prisma.sql`AND timestamp < ${to}` : Prisma.empty}
+      AND event = 'page_viewed'
     `;
 
     return await prisma.$queryRaw<TopPageRecord[]>(Prisma.sql`
@@ -153,11 +192,16 @@ class AnalyticsRepository {
   }
 
   async getTotalPageViews(query: TopPagesQuery) {
-    const where = this.buildWhere(query);
+    const { projectId, from, to } = query;
 
     return prisma.event.count({
       where: {
-        ...where,
+        projectId,
+        event: 'page_viewed',
+        timestamp: {
+          ...(from && { gte: from }),
+          ...(to && { lt: to }),
+        },
         pagePath: {
           not: null,
         },

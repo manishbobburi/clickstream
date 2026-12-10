@@ -1,20 +1,19 @@
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardFooter, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-
-const SKELETON_COUNT = 4;
+import { KPIS } from './Overview';
 
 export function OverviewSkeleton() {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {Array.from({ length: SKELETON_COUNT }).map((_, index) => (
-        <Card key={index}>
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      {KPIS.map(({ key }) => (
+        <Card key={key}>
           <CardHeader>
             <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-8 w-20" />
           </CardHeader>
-
-          <CardContent>
-            <Skeleton className="h-8 w-28" />
-          </CardContent>
+          <CardFooter>
+            <Skeleton className="h-4 w-40" />
+          </CardFooter>
         </Card>
       ))}
     </div>
