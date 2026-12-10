@@ -1,6 +1,7 @@
 export type {
   OverviewQuery,
   OverviewResponse,
+  MetricComparison,
   EventTrendPoint,
   EventTrendResponse,
   TopPage,
@@ -23,6 +24,12 @@ export const DATE_RANGE_PRESETS = [
 ] as const;
 
 export type DateRangePreset = (typeof DATE_RANGE_PRESETS)[number];
+
+export interface ComparisonRanges {
+  current: ResolvedDateRange;
+  previous: ResolvedDateRange;
+  isPartial: boolean;
+}
 
 export interface DashboardDateRange {
   preset: DateRangePreset;
