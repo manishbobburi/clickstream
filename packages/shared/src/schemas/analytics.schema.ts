@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { GRANULARITIES, MAX_SERVER_BUCKETS } from '../constants/index.js';
-import { estimateBuckets, isValidTimezone } from '../utils/index.js';
+import { estimateBuckets, isValidTimezone, normalizeTimeZone } from '../utils/index.js';
 
 export const OptionalDateRangeSchema = z
   .object({
@@ -72,7 +72,7 @@ export const TopPagesQuerySchema = RequiredDateRangeSchema.extend({
 
 export const TimeseriesQuerySchema = RequiredDateRangeSchema.extend({
   granularity: z.enum(GRANULARITIES),
-  timezone: z.string().default('UTC'),
+  timezone: z.string().default('UTC').transform(normalizeTimeZone),
 })
   .refine((q) => isValidTimezone(q.timezone), { message: 'Invalid timezone', path: ['timezone'] })
   .refine((q) => estimateBuckets(q.from, q.to, q.granularity) <= MAX_SERVER_BUCKETS, {
