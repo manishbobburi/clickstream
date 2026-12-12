@@ -1,3 +1,4 @@
+import type { Granularity } from '@click-stream/shared';
 export type {
   OverviewQuery,
   OverviewResponse,
@@ -10,6 +11,9 @@ export type {
   TopEventsResponse,
   BreakdownRecord,
   BreakdownResponse,
+  Granularity,
+  TimeseriesQuery,
+  TimeseriesResponse,
 } from '@click-stream/shared';
 
 export const DATE_RANGE_PRESETS = [
@@ -40,6 +44,19 @@ export interface DashboardDateRange {
 export interface ResolvedDateRange {
   from: Date;
   to: Date;
+}
+
+export interface TimeseriesBucket {
+  key: string;
+  visitors: number;
+  sessions: number;
+  pageviews: number;
+  isCurrent: boolean;
+}
+
+export interface TimeseriesSeries {
+  granularity: Granularity;
+  buckets: TimeseriesBucket[];
 }
 
 export const EVENT_TREND_INTERVALS = ['hour', 'day', 'week'] as const;
