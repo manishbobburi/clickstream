@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { GRANULARITIES, MAX_SERVER_BUCKETS } from '../constants/index.js';
+import { estimateBuckets, isValidTimezone } from '../utils/index.js';
 
 export const OptionalDateRangeSchema = z
   .object({
@@ -67,3 +69,15 @@ export const TopEventsQuerySchema = RequiredDateRangeSchema.extend({
 export const TopPagesQuerySchema = RequiredDateRangeSchema.extend({
   k: z.coerce.number().int().min(1).max(100).default(10),
 });
+
+export const TimeseriesQuerySchema = RequiredDateRangeSchema.extend({
+  granularity: z.enum(GRANULARITIES),
+  timezone: z.string().default('UTC'),
+})
+  .refine((q) => isValidTimezone(q.timezone), { message: 'Invalid timezone', path: ['timezone'] })
+  .refine((q) => estimateBuckets(q.from, q.to, q.granularity) <= MAX_SERVER_BUCKETS, {
+    message: `Too many buckets for this range. Use a coarser granularity.`,
+    path: ['granularity'],
+  });
+
+export type TimeseriesQuery = z.infer<typeof TimeseriesQuerySchema>;

@@ -1,3 +1,5 @@
+import { GRANULARITIES } from '../constants/index.js';
+
 interface OverviewQuery {
   current: { from: Date; to: Date };
   previous?: { from: Date; to: Date };
@@ -38,6 +40,29 @@ interface PeriodTotals {
 interface OverviewTotals {
   current: PeriodTotals;
   previous: PeriodTotals | null;
+}
+
+export type Granularity = (typeof GRANULARITIES)[number];
+
+export interface TimeseriesPoint {
+  bucket: string;
+  visitors: number;
+  sessions: number;
+  pageviews: number;
+}
+
+export interface TimeseriesResponse {
+  granularity: Granularity;
+  timezone: string;
+  points: TimeseriesPoint[];
+}
+
+export interface TimeseriesFilters {
+  projectId: string;
+  from: Date;
+  to: Date;
+  granularity: Granularity;
+  timezone: string;
 }
 
 type TrendInterval = 'hour' | 'day' | 'week' | 'month';
