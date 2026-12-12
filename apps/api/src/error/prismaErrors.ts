@@ -13,6 +13,44 @@ type PrismaAdapterError = {
   };
 };
 
+const getPgCode = (err: Prisma.PrismaClientKnownRequestError): string | undefined => {
+  const meta = err.meta as
+    | {
+        code?: string;
+        driverAdapterError?: { cause?: { originalCode?: string; code?: string } };
+      }
+    | undefined;
+
+  return (
+    meta?.code ??
+    meta?.driverAdapterError?.cause?.originalCode ??
+    meta?.driverAdapterError?.cause?.code ??
+    /Code:\s*`(\w+)`/.exec(err.message)?.[1]
+  );
+};
+
+const handleRawQueryError = (err: Prisma.PrismaClientKnownRequestError): AppError => {
+  const pgCode = getPgCode(err);
+
+  if (pgCode === '22023') {
+    if (/time zone/i.test(err.message)) {
+      return new AppError('Unsupported timezone.', StatusCodes.BAD_REQUEST, 'INVALID_TIMEZONE');
+    }
+
+    return new AppError(
+      'Invalid query parameter value.',
+      StatusCodes.BAD_REQUEST,
+      'INVALID_PARAMETER'
+    );
+  }
+
+  return new AppError(
+    'Database operation failed.',
+    StatusCodes.INTERNAL_SERVER_ERROR,
+    'DATABASE_ERROR'
+  );
+};
+
 const handlePrismaValidationError = (_err: Prisma.PrismaClientValidationError): AppError => {
   return new AppError(
     'An internal database error occurred.',
@@ -72,6 +110,9 @@ const handlePrismaKnownError = (err: Prisma.PrismaClientKnownRequestError): AppE
         'FOREIGN_KEY_CONSTRAINT'
       );
     }
+
+    case 'P2010':
+      return handleRawQueryError(err);
 
     case 'P2025':
       return new AppError(

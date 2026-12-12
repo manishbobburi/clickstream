@@ -1,11 +1,13 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
+import { normalizeTimeZone } from '@click-stream/shared';
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const BROWSER_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+export const BROWSER_TIMEZONE = normalizeTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
 const LOCALE = 'en-US';
 const PLACEHOLDER = '—';
 
