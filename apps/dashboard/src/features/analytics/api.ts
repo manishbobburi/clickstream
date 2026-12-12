@@ -11,6 +11,7 @@ import type {
   BreakdownQuery,
   BreakdownResponse,
 } from './types';
+import type { TimeseriesQuery, TimeseriesResponse } from '@click-stream/shared';
 
 export async function getOverview(
   projectId: string,
@@ -24,6 +25,20 @@ export async function getOverview(
         prevFrom: query.previous.from.toISOString(),
         prevTo: query.previous.to.toISOString(),
       }),
+    },
+  });
+}
+
+export async function getTimeseries(
+  projectId: string,
+  query: TimeseriesQuery
+): Promise<TimeseriesResponse> {
+  return api.get<TimeseriesResponse>(`/projects/${projectId}/analytics/timeseries`, {
+    params: {
+      from: query.from.toISOString(),
+      to: query.to.toISOString(),
+      granularity: query.granularity,
+      timezone: query.timezone,
     },
   });
 }

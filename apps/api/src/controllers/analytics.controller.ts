@@ -12,6 +12,7 @@ import {
   TopEventsQuery,
   TopPagesQuerySchema,
   TopPagesQuery,
+  TimeseriesQuerySchema,
 } from '@click-stream/shared';
 import { analyticsService } from '../services/index.js';
 import { AppError } from '../error/index.js';
@@ -58,6 +59,15 @@ async function getOverview(req: Request, res: Response) {
   const overview = await analyticsService.getOverview(projectId, query);
 
   return res.status(StatusCodes.OK).json(successResponse(overview));
+}
+
+async function getTimeseries(req: Request, res: Response) {
+  const projectId = getProjectId(req);
+  const query = parseQuery(TimeseriesQuerySchema, req.query);
+
+  const timeseries = await analyticsService.getTimeseries(projectId, query);
+
+  return res.status(StatusCodes.OK).json(successResponse(timeseries));
 }
 
 async function getEventTrend(req: Request, res: Response) {
@@ -124,4 +134,4 @@ async function getTopPages(req: Request, res: Response) {
   return res.status(StatusCodes.OK).json(successResponse(topPages));
 }
 
-export { getOverview, getEventTrend, getBreakdown, getTopEvents, getTopPages };
+export { getOverview, getTimeseries, getEventTrend, getBreakdown, getTopEvents, getTopPages };

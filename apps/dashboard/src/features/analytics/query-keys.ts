@@ -1,5 +1,6 @@
 import type {
   OverviewQuery,
+  TimeseriesQuery,
   EventTrendQuery,
   TopPagesQuery,
   TopEventsQuery,
@@ -19,6 +20,19 @@ export const analyticsKeys = {
         to: query.current.to.toISOString(),
         prevFrom: query.previous?.from.toISOString() ?? null,
         prevTo: query.previous?.to.toISOString() ?? null,
+      },
+    ] as const,
+
+  timeseries: (projectId: string, q: TimeseriesQuery) =>
+    [
+      ...analyticsKeys.all,
+      projectId,
+      'timeseries',
+      {
+        from: q.from.toISOString(),
+        to: q.to.toISOString(),
+        granularity: q.granularity,
+        timezone: q.timezone,
       },
     ] as const,
 

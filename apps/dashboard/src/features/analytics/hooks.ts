@@ -1,7 +1,9 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
+import { getAllowedGranularities, getDefaultGranularity } from '@click-stream/shared';
+import { BROWSER_TIMEZONE } from '@/lib/utils';
 import { useActiveProject } from '@/features/projects/hooks';
 import {
   parseDashboardDateRange,
@@ -12,15 +14,25 @@ import {
 import { parseEventTrendInterval, setEventTrendInterval } from './event-trend';
 import { parseTopPagesK, setTopPagesK } from './top-pages';
 import { parseTopEvents, setTopEvents } from './top-events';
-import { getOverview, getEventTrend, getTopPages, getTopEvents, getBreakdown } from './api';
+import {
+  getOverview,
+  getTimeseries,
+  getEventTrend,
+  getTopPages,
+  getTopEvents,
+  getBreakdown,
+} from './api';
 import { analyticsKeys } from './query-keys';
 import type {
   DashboardDateRange,
   EventTrendInterval,
   TopPagesPreset,
   BreakdownDimensionPreset,
+  Granularity,
+  TimeseriesQuery,
 } from './types';
 import { parseDimension, setBreakdownDimension } from './breakdown';
+import { buildSeries } from './timeseries';
 
 export function useDashboardDateRange() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -63,6 +75,46 @@ export function useOverview() {
     enabled: Boolean(activeProjectId),
     staleTime: 60_000,
   });
+}
+
+export function useTimeseries(granularity: Granularity) {
+  const { activeProjectId } = useActiveProject();
+  const { resolvedDateRange } = useDashboardDateRange();
+
+  const query: TimeseriesQuery = {
+    from: resolvedDateRange.from,
+    to: resolvedDateRange.to,
+    granularity,
+    timezone: BROWSER_TIMEZONE,
+  };
+
+  return useQuery({
+    queryKey: analyticsKeys.timeseries(activeProjectId ?? '', query),
+    queryFn: async () => {
+      const response = await getTimeseries(activeProjectId!, query);
+      return buildSeries(response, query.from, query.to);
+    },
+    enabled: Boolean(activeProjectId),
+    // placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+export function useChartGranularity() {
+  const { resolvedDateRange } = useDashboardDateRange();
+  const { from, to } = resolvedDateRange;
+  const [selected, setSelected] = useState<Granularity | null>(null);
+
+  const fallback = useMemo(() => getDefaultGranularity(from, to), [from, to]);
+  const options = useMemo(() => {
+    const allowed = getAllowedGranularities(from, to);
+
+    return allowed.includes(fallback) ? allowed : [fallback, ...allowed];
+  }, [from, to, fallback]);
+
+  const granularity = selected && options.includes(selected) ? selected : fallback;
+
+  return { granularity, options, setGranularity: setSelected };
 }
 
 export function useEventTrend() {
