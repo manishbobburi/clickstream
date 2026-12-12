@@ -15,6 +15,8 @@ import {
   TopPagesQuery,
   TopPagesResponse,
   TopPage,
+  TimeseriesResponse,
+  TimeseriesQuery,
 } from '@click-stream/shared';
 
 async function getOverview(projectId: string, query: OverviewQuery): Promise<OverviewResponse> {
@@ -44,6 +46,23 @@ async function getOverview(projectId: string, query: OverviewQuery): Promise<Ove
       prevHasData
     ),
   };
+}
+
+async function getTimeseries(
+  projectId: string,
+  query: TimeseriesQuery
+): Promise<TimeseriesResponse> {
+  const { from, to, granularity, timezone } = query;
+
+  const points = await analyticsRepository.getTimeseries({
+    projectId,
+    from,
+    to,
+    granularity,
+    timezone,
+  });
+
+  return { granularity, timezone, points };
 }
 
 async function getEventTrend(query: EventTrendQuery): Promise<EventTrendResponse> {
@@ -210,4 +229,4 @@ function derive(t: PeriodTotals) {
   };
 }
 
-export { getOverview, getEventTrend, getBreakdown, getTopEvents, getTopPages };
+export { getOverview, getTimeseries, getEventTrend, getBreakdown, getTopEvents, getTopPages };

@@ -9,6 +9,8 @@ import {
   TopEventRecord,
   TopPagesQuery,
   TopPageRecord,
+  TimeseriesFilters,
+  TimeseriesPoint,
 } from '@click-stream/shared';
 import { prisma, Prisma } from '../client.js';
 
@@ -114,6 +116,37 @@ class AnalyticsRepository {
       current: toTotals(rows.find((r) => r.period === 'cur')),
       previous: previous ? toTotals(rows.find((r) => r.period === 'prev')) : null,
     };
+  }
+
+  async getTimeseries(filters: TimeseriesFilters): Promise<TimeseriesPoint[]> {
+    const { projectId, from, to, granularity, timezone } = filters;
+
+    return prisma.$queryRaw<TimeseriesPoint[]>(Prisma.sql`
+      WITH bucketed AS (
+        SELECT
+          CASE
+            WHEN ${granularity} = 'week' THEN
+              date_trunc('week', ((timestamp AT TIME ZONE 'UTC') AT TIME ZONE ${timezone}) + interval '1 day') - interval '1 day'
+            ELSE
+              date_trunc(${granularity}, (timestamp AT TIME ZONE 'UTC') AT TIME ZONE ${timezone})
+          END AS bucket_local,
+          anon_id,
+          session_id,
+          event
+        FROM events
+        WHERE project_id = ${projectId}
+          AND timestamp >= ${from}
+          AND timestamp <  ${to}
+      )
+      SELECT
+        to_char(bucket_local, 'YYYY-MM-DD"T"HH24:MI:SS')       AS bucket,
+        COUNT(DISTINCT anon_id)::int                           AS visitors,
+        COUNT(DISTINCT session_id)::int                        AS sessions,
+        (COUNT(*) FILTER (WHERE event = 'page_viewed'))::int   AS pageviews
+      FROM bucketed
+      GROUP BY bucket_local
+      ORDER BY bucket_local
+    `);
   }
 
   async getTotalEvents(filters: OverviewFilters) {
