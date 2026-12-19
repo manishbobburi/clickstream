@@ -2,8 +2,9 @@ import {
   OverviewFilters,
   PeriodTotals,
   OverviewTotals,
-  EventTrendQuery,
-  TrendInterval,
+  EventsTimeseriesFilters,
+  EventsTimeseriesPoint,
+  Granularity,
   BreakdownQuery,
   TopEventsQuery,
   TopEventRecord,
@@ -23,21 +24,6 @@ const EMPTY_TOTALS: PeriodTotals = {
 };
 
 class AnalyticsRepository {
-  private getDateTruncExpression(interval: TrendInterval) {
-    switch (interval) {
-      case 'hour':
-        return "'hour'";
-      case 'day':
-        return "'day'";
-      case 'week':
-        return "'week'";
-      case 'month':
-        return "'month'";
-      default:
-        throw new Error('Invalid interval');
-    }
-  }
-
   private breakdownColumns = {
     device: 'device_type',
     os: 'os_name',
@@ -45,6 +31,14 @@ class AnalyticsRepository {
     language: 'language',
     referrer: 'referrer',
   } as const;
+
+  private bucketExpr = (granularity: Granularity, timezone: string) => {
+    const local = Prisma.sql`(timestamp AT TIME ZONE 'UTC') AT TIME ZONE ${timezone}`;
+
+    return granularity === 'week'
+      ? Prisma.sql`date_trunc('week', ${local} + interval '1 day') - interval '1 day'`
+      : Prisma.sql`date_trunc(${granularity}, ${local})`;
+  };
 
   async getOverview(filters: OverviewFilters): Promise<OverviewTotals> {
     const { projectId, current, previous } = filters;
@@ -161,19 +155,31 @@ class AnalyticsRepository {
     });
   }
 
-  async getEventTrend(query: EventTrendQuery) {
-    const { projectId, from, to, interval } = query;
+  async getEventsTimeseries(filters: EventsTimeseriesFilters): Promise<EventsTimeseriesPoint[]> {
+    const { projectId, from, to, granularity, timezone, events } = filters;
 
-    const groupBy = this.getDateTruncExpression(interval);
+    const eventFilter = events?.length
+      ? Prisma.sql`AND event IN (${Prisma.join(events)})`
+      : Prisma.empty;
 
-    return prisma.$queryRaw<
-      {
-        period: Date;
-        events: bigint;
-      }[]
-    >(Prisma.sql`
-      SELECT DATE_TRUNC(${Prisma.raw(groupBy)}, timestamp) AS period, COUNT(*) AS events FROM events
-      WHERE project_id = ${projectId} AND timestamp >= ${from} AND timestamp < ${to} GROUP BY period ORDER BY period ASC
+    return prisma.$queryRaw<EventsTimeseriesPoint[]>(Prisma.sql`
+      WITH bucketed AS (
+        SELECT
+          ${this.bucketExpr(granularity, timezone)} AS bucket_local,
+          anon_id
+        FROM events
+        WHERE project_id = ${projectId}
+          AND timestamp >= ${from}
+          AND timestamp <  ${to}
+          ${eventFilter}
+      )
+      SELECT
+        to_char(bucket_local, 'YYYY-MM-DD"T"HH24:MI:SS') AS bucket,
+        COUNT(*)::int                                    AS events,
+        COUNT(DISTINCT anon_id)::int                     AS visitors
+      FROM bucketed
+      GROUP BY bucket_local
+      ORDER BY bucket_local
     `);
   }
 

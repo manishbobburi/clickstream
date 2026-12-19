@@ -54,10 +54,6 @@ export const GetOverviewQuerySchema = RequiredDateRangeSchema.extend({
     timezone,
   }));
 
-export const EventTrendQuerySchema = RequiredDateRangeSchema.extend({
-  interval: z.enum(['hour', 'day', 'week', 'month']),
-});
-
 export const BreakdownQuerySchema = RequiredDateRangeSchema.extend({
   dimension: z.enum(['device', 'browser', 'os', 'referrer', 'language']),
 });
@@ -80,4 +76,22 @@ export const TimeseriesQuerySchema = RequiredDateRangeSchema.extend({
     path: ['granularity'],
   });
 
+const eventNames = z.preprocess(
+  (v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v),
+  z.array(z.string().min(1).max(128)).max(20).optional()
+);
+
+export const EventsTimeseriesQuerySchema = RequiredDateRangeSchema.extend({
+  granularity: z.enum(GRANULARITIES),
+  timezone: z.string().default('UTC').transform(normalizeTimeZone),
+  events: eventNames,
+})
+  .refine((q) => isValidTimezone(q.timezone), { message: 'Invalid timezone', path: ['timezone'] })
+  .refine((q) => estimateBuckets(q.from, q.to, q.granularity) <= MAX_SERVER_BUCKETS, {
+    message: `Too many buckets for this range. Use a coarser granularity.`,
+    path: ['granularity'],
+  });
+
 export type TimeseriesQuery = z.infer<typeof TimeseriesQuerySchema>;
+
+export type EventsTimeseriesQuery = z.infer<typeof EventsTimeseriesQuerySchema>;
