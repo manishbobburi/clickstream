@@ -6,8 +6,6 @@ import { getAllowedGranularities, getDefaultGranularity } from '@click-stream/sh
 import { BROWSER_TIMEZONE } from '@/lib/utils';
 import { useActiveProject } from '@/features/projects/hooks';
 import { useDateRange } from './date-range';
-import { parseTopPagesK, setTopPagesK } from './top-pages';
-import { parseTopEvents, setTopEvents } from './top-events';
 import {
   getOverview,
   getTimeseries,
@@ -18,7 +16,6 @@ import {
 } from './api';
 import { analyticsKeys } from './query-keys';
 import type {
-  TopPagesPreset,
   BreakdownDimensionPreset,
   Granularity,
   TimeseriesQuery,
@@ -106,76 +103,28 @@ export function useChartGranularity() {
 
 export function useTopPages() {
   const { activeProjectId } = useActiveProject();
-  const [searchParams, setSearchParams] = useSearchParams();
   const { resolvedDateRange } = useDateRange();
 
-  const k = useMemo(() => parseTopPagesK(searchParams), [searchParams]);
+  const query = { from: resolvedDateRange.from, to: resolvedDateRange.to };
 
-  const query = useMemo(
-    () => ({
-      ...resolvedDateRange,
-      k,
-    }),
-    [resolvedDateRange, k]
-  );
-
-  const setK = useCallback(
-    (nextK: TopPagesPreset) => {
-      const nextParams = setTopPagesK(searchParams, nextK);
-
-      setSearchParams(nextParams);
-    },
-    [searchParams, setSearchParams]
-  );
-
-  const queryResult = useQuery({
+  return useQuery({
     queryKey: analyticsKeys.topPages(activeProjectId ?? '', query),
     queryFn: () => getTopPages(activeProjectId!, query),
     enabled: Boolean(activeProjectId),
   });
-
-  return {
-    ...queryResult,
-    k,
-    setK,
-  };
 }
 
 export function useTopEvents() {
   const { activeProjectId } = useActiveProject();
-  const [searchParams, setSearchParams] = useSearchParams();
   const { resolvedDateRange } = useDateRange();
 
-  const events_top = useMemo(() => parseTopEvents(searchParams), [searchParams]);
+  const query = { from: resolvedDateRange.from, to: resolvedDateRange.to };
 
-  const query = useMemo(
-    () => ({
-      ...resolvedDateRange,
-      events_top,
-    }),
-    [resolvedDateRange, events_top]
-  );
-
-  const setTopEventsParams = useCallback(
-    (nextTopEvents: TopPagesPreset) => {
-      const nextParams = setTopEvents(searchParams, nextTopEvents);
-
-      setSearchParams(nextParams);
-    },
-    [searchParams, setSearchParams]
-  );
-
-  const queryResult = useQuery({
+  return useQuery({
     queryKey: analyticsKeys.topEvents(activeProjectId ?? '', query),
     queryFn: () => getTopEvents(activeProjectId!, query),
     enabled: Boolean(activeProjectId),
   });
-
-  return {
-    ...queryResult,
-    events_top,
-    setTopEventsParams,
-  };
 }
 
 export function useBreakdown() {

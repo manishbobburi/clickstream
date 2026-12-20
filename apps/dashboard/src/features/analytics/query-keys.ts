@@ -55,9 +55,10 @@ export const analyticsKeys = {
       ...analyticsKeys.all,
       projectId,
       'top-pages',
-      query.from.toISOString(),
-      query.to.toISOString(),
-      query.k,
+      {
+        from: query.from.toISOString(),
+        to: query.to.toISOString(),
+      },
     ] as const,
 
   topEvents: (projectId: string, query: TopEventsQuery) =>
@@ -65,9 +66,10 @@ export const analyticsKeys = {
       ...analyticsKeys.all,
       projectId,
       'top-events',
-      query.from.toISOString(),
-      query.to.toISOString(),
-      query.events_top,
+      {
+        from: query.from.toISOString(),
+        to: query.to.toISOString(),
+      },
     ] as const,
 
   breakdown: (projectId: string, query: BreakdownQuery) =>

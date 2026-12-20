@@ -58,13 +58,9 @@ export const BreakdownQuerySchema = RequiredDateRangeSchema.extend({
   dimension: z.enum(['device', 'browser', 'os', 'referrer', 'language']),
 });
 
-export const TopEventsQuerySchema = RequiredDateRangeSchema.extend({
-  k: z.coerce.number().int().min(1).max(100).default(10),
-});
+export const TopEventsQuerySchema = RequiredDateRangeSchema;
 
-export const TopPagesQuerySchema = RequiredDateRangeSchema.extend({
-  k: z.coerce.number().int().min(1).max(100).default(10),
-});
+export const TopPagesQuerySchema = RequiredDateRangeSchema;
 
 export const TimeseriesQuerySchema = RequiredDateRangeSchema.extend({
   granularity: z.enum(GRANULARITIES),

@@ -10,10 +10,8 @@ import {
   BreakdownResponse,
   TopEventsQuery,
   TopEventsResponse,
-  TopEvent,
   TopPagesQuery,
   TopPagesResponse,
-  TopPage,
   TimeseriesResponse,
   TimeseriesQuery,
 } from '@click-stream/shared';
@@ -83,49 +81,26 @@ async function getBreakdown(query: BreakdownQuery): Promise<BreakdownResponse> {
 }
 
 async function getTopEvents(query: TopEventsQuery): Promise<TopEventsResponse> {
-  const [rows, totalEvents] = await Promise.all([
-    analyticsRepository.getTopEvents(query),
-    analyticsRepository.getTotalEvents({
-      projectId: query.projectId,
-      current: { from: query.from, to: query.to },
-    }),
-  ]);
-
-  const topEvents: TopEvent[] = rows.map((e) => {
-    const count = Number(e.count);
-
-    return {
-      event: e.event,
-      count,
-      percentage: totalEvents === 0 ? 0 : Number(((count / totalEvents) * 100).toFixed(2)),
-    };
-  });
+  const { rows, totalEvents } = await analyticsRepository.getTopEvents(query);
 
   return {
     totalEvents,
-    topEvents,
+    topEvents: rows.map((row) => ({
+      ...row,
+      percentage: totalEvents === 0 ? 0 : (row.count / totalEvents) * 100,
+    })),
   };
 }
 
 async function getTopPages(query: TopPagesQuery): Promise<TopPagesResponse> {
-  const [records, totalPageViews] = await Promise.all([
-    analyticsRepository.getTopPages(query),
-    analyticsRepository.getTotalPageViews(query),
-  ]);
-
-  const topPages: TopPage[] = records.map((e) => {
-    const count = Number(e.count);
-
-    return {
-      page: e.page,
-      count,
-      percentage: totalPageViews === 0 ? 0 : Number(((count / totalPageViews) * 100).toFixed(2)),
-    };
-  });
+  const { rows, totalPageViews } = await analyticsRepository.getTopPages(query);
 
   return {
     totalPageViews,
-    topPages,
+    topPages: rows.map((row) => ({
+      ...row,
+      percentage: totalPageViews === 0 ? 0 : (row.count / totalPageViews) * 100,
+    })),
   };
 }
 

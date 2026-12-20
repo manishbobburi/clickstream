@@ -96,13 +96,12 @@ async function getBreakdown(req: Request, res: Response) {
 
 async function getTopEvents(req: Request, res: Response) {
   const projectId = getProjectId(req);
-  const { from, to, k } = parseQuery(TopEventsQuerySchema, req.query);
+  const { from, to } = parseQuery(TopEventsQuerySchema, req.query);
 
   const query: TopEventsQuery = {
     projectId,
     from,
     to,
-    k,
   };
 
   const topEvents = await analyticsService.getTopEvents(query);
@@ -112,13 +111,12 @@ async function getTopEvents(req: Request, res: Response) {
 
 async function getTopPages(req: Request, res: Response) {
   const projectId = getProjectId(req);
-  const { from, to, k } = parseQuery(TopPagesQuerySchema, req.query);
+  const { from, to } = parseQuery(TopPagesQuerySchema, req.query);
 
   const query: TopPagesQuery = {
     projectId,
     from,
     to,
-    k,
   };
 
   const topPages = await analyticsService.getTopPages(query);
