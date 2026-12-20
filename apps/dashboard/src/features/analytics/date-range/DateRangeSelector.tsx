@@ -3,6 +3,7 @@ import { CalendarDays } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
 
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -27,6 +28,7 @@ interface DateRangeSelectorProps {
 }
 
 export function DateRangeSelector({ presets = PRESET_OPTIONS }: DateRangeSelectorProps) {
+  const isMobile = useIsMobile();
   const { dateRange, setDateRange } = useDateRange();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [customRange, setCustomRange] = useState<DateRange | undefined>(
@@ -76,17 +78,25 @@ export function DateRangeSelector({ presets = PRESET_OPTIONS }: DateRangeSelecto
 
   return (
     <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-      <PopoverTrigger render={<Button variant="outline" className="min-w-37.5 justify-between" />}>
-        <span className="flex items-center gap-2">
-          <CalendarDays className="size-4" />
-          {label}
+      <PopoverTrigger
+        render={
+          <Button variant="outline" className="min-w-0 justify-between gap-2 md:min-w-37.5" />
+        }
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <CalendarDays className="size-4 shrink-0" />
+          <span className="truncate">{label}</span>
         </span>
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-auto p-0">
-        <div className="flex">
+      <PopoverContent align="end" className="w-auto max-w-[calc(100vw-1rem)] p-0">
+        <div className="flex flex-col md:flex-row">
           <div
-            className={cn('flex flex-col p-2', isSelectingCustomRange ? 'w-44 border-r' : 'w-64')}
+            className={cn(
+              'flex flex-col p-2',
+              'max-md:w-full max-md:min-w-56',
+              isSelectingCustomRange ? 'border-b md:w-44 md:border-r md:border-b-0' : 'md:w-64'
+            )}
           >
             {presets.map((preset) => (
               <Button
@@ -113,8 +123,9 @@ export function DateRangeSelector({ presets = PRESET_OPTIONS }: DateRangeSelecto
               mode="range"
               selected={customRange}
               onSelect={handleCalendarChange}
-              numberOfMonths={2}
+              numberOfMonths={isMobile ? 1 : 2}
               disabled={{ after: new Date() }}
+              className="mx-auto"
             />
           )}
         </div>
