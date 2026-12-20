@@ -11,7 +11,13 @@ import {
   parseISO,
 } from 'date-fns';
 
-import type { TimeseriesSeries, TimeseriesResponse, Granularity } from './types';
+import type {
+  TimeseriesSeries,
+  TimeseriesResponse,
+  Granularity,
+  EventsTrendSeries,
+  EventsTimeseriesResponse,
+} from './types';
 
 const KEY_FORMAT = "yyyy-MM-dd'T'HH:mm:ss";
 
@@ -37,29 +43,46 @@ const ADVANCE: Record<Granularity, (date: Date, n: number) => Date> = {
   month: addMonths,
 };
 
-export function buildSeries(
-  response: TimeseriesResponse,
+export function fillBuckets<P extends { bucket: string }, V extends object>(
+  points: P[],
   from: Date,
   to: Date,
+  granularity: Granularity,
+  toValues: (point: P | undefined) => V,
   now: Date = new Date()
-): TimeseriesSeries {
-  const { granularity, points } = response;
+): Array<V & { key: string; isCurrent: boolean }> {
   const byKey = new Map(points.map((p) => [p.bucket, p]));
 
-  const buckets = eachBucketStart(from, to, granularity).map((start) => {
-    const point = byKey.get(format(start, KEY_FORMAT));
+  return eachBucketStart(from, to, granularity).map((start) => {
+    const key = format(start, KEY_FORMAT);
     const end = ADVANCE[granularity](start, 1);
-
-    return {
-      key: format(start, KEY_FORMAT),
-      visitors: point?.visitors ?? 0,
-      sessions: point?.sessions ?? 0,
-      pageviews: point?.pageviews ?? 0,
-      isCurrent: start <= now && now < end,
-    };
+    return { ...toValues(byKey.get(key)), key, isCurrent: start <= now && now < end };
   });
+}
 
-  return { granularity, buckets };
+export function buildSeries(response: TimeseriesResponse, from: Date, to: Date): TimeseriesSeries {
+  return {
+    granularity: response.granularity,
+    buckets: fillBuckets(response.points, from, to, response.granularity, (p) => ({
+      visitors: p?.visitors ?? 0,
+      sessions: p?.sessions ?? 0,
+      pageviews: p?.pageviews ?? 0,
+    })),
+  };
+}
+
+export function buildEventsSeries(
+  response: EventsTimeseriesResponse,
+  from: Date,
+  to: Date
+): EventsTrendSeries {
+  return {
+    granularity: response.granularity,
+    buckets: fillBuckets(response.points, from, to, response.granularity, (p) => ({
+      events: p?.events ?? 0,
+      visitors: p?.visitors ?? 0,
+    })),
+  };
 }
 
 export const GRANULARITY_LABELS: Record<Granularity, string> = {

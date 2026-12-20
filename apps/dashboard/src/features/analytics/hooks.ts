@@ -5,69 +5,32 @@ import { useQuery } from '@tanstack/react-query';
 import { getAllowedGranularities, getDefaultGranularity } from '@click-stream/shared';
 import { BROWSER_TIMEZONE } from '@/lib/utils';
 import { useActiveProject } from '@/features/projects/hooks';
-import {
-  parseDashboardDateRange,
-  setDashboardDateRange,
-  resolveDashboardDateRange,
-  getPreviousRange,
-} from './date-range';
-import { parseEventTrendInterval, setEventTrendInterval } from './event-trend';
+import { useDateRange } from './date-range';
 import { parseTopPagesK, setTopPagesK } from './top-pages';
 import { parseTopEvents, setTopEvents } from './top-events';
 import {
   getOverview,
   getTimeseries,
-  getEventTrend,
   getTopPages,
   getTopEvents,
   getBreakdown,
+  getEventsTimeseries,
 } from './api';
 import { analyticsKeys } from './query-keys';
 import type {
-  DashboardDateRange,
-  EventTrendInterval,
   TopPagesPreset,
   BreakdownDimensionPreset,
   Granularity,
   TimeseriesQuery,
+  EventsTimeseriesQuery,
 } from './types';
 import { parseDimension, setBreakdownDimension } from './breakdown';
-import { buildSeries } from './timeseries';
-
-export function useDashboardDateRange() {
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const dateRange = useMemo(() => parseDashboardDateRange(searchParams), [searchParams]);
-
-  const resolvedDateRange = useMemo(() => resolveDashboardDateRange(dateRange), [dateRange]);
-
-  const comparison = useMemo(() => {
-    const now = new Date();
-
-    now.setSeconds(0, 0);
-    return getPreviousRange(dateRange.preset, resolvedDateRange, now);
-  }, [dateRange.preset, resolvedDateRange]);
-
-  const setDateRange = useCallback(
-    (nextRange: DashboardDateRange) => {
-      const nextParams = setDashboardDateRange(searchParams, nextRange);
-
-      setSearchParams(nextParams);
-    },
-    [searchParams, setSearchParams]
-  );
-
-  return {
-    dateRange,
-    resolvedDateRange,
-    comparison,
-    setDateRange,
-  };
-}
+import { buildSeries, buildEventsSeries } from './timeseries';
+import { useEventNameFilter } from '@/features/events/hooks';
 
 export function useOverview() {
   const { activeProjectId } = useActiveProject();
-  const { comparison } = useDashboardDateRange();
+  const { comparison } = useDateRange();
 
   return useQuery({
     queryKey: analyticsKeys.overview(activeProjectId ?? '', comparison),
@@ -79,7 +42,7 @@ export function useOverview() {
 
 export function useTimeseries(granularity: Granularity) {
   const { activeProjectId } = useActiveProject();
-  const { resolvedDateRange } = useDashboardDateRange();
+  const { resolvedDateRange } = useDateRange();
 
   const query: TimeseriesQuery = {
     from: resolvedDateRange.from,
@@ -100,8 +63,32 @@ export function useTimeseries(granularity: Granularity) {
   });
 }
 
+export function useEventsTimeseries(granularity: Granularity) {
+  const { activeProjectId } = useActiveProject();
+  const { resolvedDateRange } = useDateRange();
+  const { events } = useEventNameFilter();
+
+  const query: EventsTimeseriesQuery = {
+    from: resolvedDateRange.from,
+    to: resolvedDateRange.to,
+    granularity,
+    timezone: BROWSER_TIMEZONE,
+    events,
+  };
+
+  return useQuery({
+    queryKey: analyticsKeys.eventsTimeseries(activeProjectId ?? '', query),
+    queryFn: async () => {
+      const response = await getEventsTimeseries(activeProjectId!, query);
+      return buildEventsSeries(response, query.from, query.to);
+    },
+    enabled: Boolean(activeProjectId),
+    staleTime: 60_000,
+  });
+}
+
 export function useChartGranularity() {
-  const { resolvedDateRange } = useDashboardDateRange();
+  const { resolvedDateRange } = useDateRange();
   const { from, to } = resolvedDateRange;
   const [selected, setSelected] = useState<Granularity | null>(null);
 
@@ -117,47 +104,10 @@ export function useChartGranularity() {
   return { granularity, options, setGranularity: setSelected };
 }
 
-export function useEventTrend() {
-  const { activeProjectId } = useActiveProject();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { resolvedDateRange } = useDashboardDateRange();
-
-  const interval = useMemo(() => parseEventTrendInterval(searchParams), [searchParams]);
-
-  const query = useMemo(
-    () => ({
-      ...resolvedDateRange,
-      interval,
-    }),
-    [resolvedDateRange, interval]
-  );
-
-  const setInterval = useCallback(
-    (nextInterval: EventTrendInterval) => {
-      const nextParams = setEventTrendInterval(searchParams, nextInterval);
-
-      setSearchParams(nextParams);
-    },
-    [searchParams, setSearchParams]
-  );
-
-  const queryResult = useQuery({
-    queryKey: analyticsKeys.eventTrend(activeProjectId ?? '', query),
-    queryFn: () => getEventTrend(activeProjectId!, query),
-    enabled: Boolean(activeProjectId),
-  });
-
-  return {
-    ...queryResult,
-    interval,
-    setInterval,
-  };
-}
-
 export function useTopPages() {
   const { activeProjectId } = useActiveProject();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { resolvedDateRange } = useDashboardDateRange();
+  const { resolvedDateRange } = useDateRange();
 
   const k = useMemo(() => parseTopPagesK(searchParams), [searchParams]);
 
@@ -194,7 +144,7 @@ export function useTopPages() {
 export function useTopEvents() {
   const { activeProjectId } = useActiveProject();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { resolvedDateRange } = useDashboardDateRange();
+  const { resolvedDateRange } = useDateRange();
 
   const events_top = useMemo(() => parseTopEvents(searchParams), [searchParams]);
 
@@ -231,7 +181,7 @@ export function useTopEvents() {
 export function useBreakdown() {
   const { activeProjectId } = useActiveProject();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { resolvedDateRange } = useDashboardDateRange();
+  const { resolvedDateRange } = useDateRange();
 
   const dimension = useMemo(() => parseDimension(searchParams), [searchParams]);
 

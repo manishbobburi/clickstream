@@ -2,14 +2,14 @@ import { api } from '@/lib/api';
 import type {
   OverviewQuery,
   OverviewResponse,
-  EventTrendQuery,
-  EventTrendResponse,
   TopPagesQuery,
   TopPagesResponse,
   TopEventsQuery,
   TopEventsResponse,
   BreakdownQuery,
   BreakdownResponse,
+  EventsTimeseriesQuery,
+  EventsTimeseriesResponse,
 } from './types';
 import type { TimeseriesQuery, TimeseriesResponse } from '@click-stream/shared';
 
@@ -43,15 +43,17 @@ export async function getTimeseries(
   });
 }
 
-export async function getEventTrend(
+export async function getEventsTimeseries(
   projectId: string,
-  query: EventTrendQuery
-): Promise<EventTrendResponse> {
-  return api.get<EventTrendResponse>(`/projects/${projectId}/analytics/event-trend`, {
+  query: EventsTimeseriesQuery
+): Promise<EventsTimeseriesResponse> {
+  return api.get<EventsTimeseriesResponse>(`/projects/${projectId}/analytics/event-timeseries`, {
     params: {
-      from: query.from,
-      to: query.to,
-      interval: query.interval,
+      from: query.from.toISOString(),
+      to: query.to.toISOString(),
+      granularity: query.granularity,
+      timezone: query.timezone,
+      ...(query.events?.length && { events: query.events.join(',') }),
     },
   });
 }

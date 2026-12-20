@@ -4,7 +4,7 @@ import { FileDown, PlusIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { DateRangeSelector } from '@/features/analytics/components/DateRangeSelector';
+import { DateRangeSelector } from '@/features/analytics/date-range';
 import { ExportEventsDialog } from '@/features/events/components/ExportEventsDialog';
 import { useActiveProject } from '@/features/projects/hooks';
 import { CreateWriteKeyDialog } from '@/features/write-keys/components/CreateWriteKeyDialog';
@@ -45,6 +45,7 @@ export function AppHeader() {
 
         {header?.eventExportButton && (
           <>
+            <DateRangeSelector />
             <Button className="cursor-pointer" onClick={() => setExportEventsOpen(true)}>
               <FileDown />
               Export

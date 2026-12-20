@@ -3,8 +3,6 @@ export type {
   OverviewQuery,
   OverviewResponse,
   MetricComparison,
-  EventTrendPoint,
-  EventTrendResponse,
   TopPage,
   TopPagesResponse,
   TopEvent,
@@ -14,37 +12,9 @@ export type {
   Granularity,
   TimeseriesQuery,
   TimeseriesResponse,
+  EventsTimeseriesResponse,
+  EventsTimeseriesQuery,
 } from '@click-stream/shared';
-
-export const DATE_RANGE_PRESETS = [
-  'last-24-hours',
-  'today',
-  'last-7-days',
-  'last-30-days',
-  'last-90-days',
-  'this-month',
-  'last-month',
-  'custom',
-] as const;
-
-export type DateRangePreset = (typeof DATE_RANGE_PRESETS)[number];
-
-export interface ComparisonRanges {
-  current: ResolvedDateRange;
-  previous: ResolvedDateRange;
-  isPartial: boolean;
-}
-
-export interface DashboardDateRange {
-  preset: DateRangePreset;
-  from?: string;
-  to?: string;
-}
-
-export interface ResolvedDateRange {
-  from: Date;
-  to: Date;
-}
 
 export interface TimeseriesBucket {
   key: string;
@@ -59,15 +29,21 @@ export interface TimeseriesSeries {
   buckets: TimeseriesBucket[];
 }
 
+export interface EventsTrendBucket {
+  key: string;
+  events: number;
+  visitors: number;
+  isCurrent: boolean;
+}
+
+export interface EventsTrendSeries {
+  granularity: Granularity;
+  buckets: EventsTrendBucket[];
+}
+
 export const EVENT_TREND_INTERVALS = ['hour', 'day', 'week'] as const;
 
 export type EventTrendInterval = (typeof EVENT_TREND_INTERVALS)[number];
-
-export interface EventTrendQuery {
-  from: Date;
-  to: Date;
-  interval: EventTrendInterval;
-}
 
 export const TOP_K_PRESETS = ['5', '7'] as const;
 

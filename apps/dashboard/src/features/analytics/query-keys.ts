@@ -1,10 +1,10 @@
 import type {
   OverviewQuery,
   TimeseriesQuery,
-  EventTrendQuery,
   TopPagesQuery,
   TopEventsQuery,
   BreakdownQuery,
+  EventsTimeseriesQuery,
 } from './types';
 
 export const analyticsKeys = {
@@ -36,14 +36,18 @@ export const analyticsKeys = {
       },
     ] as const,
 
-  eventTrend: (projectId: string, query: EventTrendQuery) =>
+  eventsTimeseries: (projectId: string, q: EventsTimeseriesQuery) =>
     [
       ...analyticsKeys.all,
       projectId,
-      'event-trend',
-      query.from.toISOString(),
-      query.to.toISOString(),
-      query.interval,
+      'events-timeseries',
+      {
+        from: q.from.toISOString(),
+        to: q.to.toISOString(),
+        granularity: q.granularity,
+        timezone: q.timezone,
+        events: q.events ?? [],
+      },
     ] as const,
 
   topPages: (projectId: string, query: TopPagesQuery) =>
