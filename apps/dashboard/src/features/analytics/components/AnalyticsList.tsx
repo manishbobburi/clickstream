@@ -1,17 +1,74 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Users } from 'lucide-react';
 
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatCompactNumber } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { formatPercent, formatCompactNumber, cn } from '@/lib/utils';
 
 export interface AnalyticsListItem {
   key?: string;
   label: string;
   count: number;
+  secondary?: { value: number; label: string };
+  share?: number;
+  details?: ReactNode;
 }
 
 interface AnalyticsListProps {
   items: AnalyticsListItem[];
   emptyMessage?: string;
+}
+
+const ROW_CLASS =
+  'flex w-full items-center justify-between gap-4 border-b border-border/40 py-2.5 transition-colors hover:bg-muted/30 last:border-b-0';
+
+function Row({ item }: { item: AnalyticsListItem }) {
+  const share = item.share !== undefined ? Math.min(Math.max(item.share, 0), 100) : undefined;
+
+  const content = (
+    <>
+      <span className="relative min-w-0 flex-1 truncate px-2 text-sm font-normal text-muted-foreground">
+        {item.label}
+      </span>
+
+      <div className="relative flex shrink-0 items-center gap-3 pr-2 text-right text-sm tabular-nums whitespace-nowrap">
+        {item.secondary && (
+          <span
+            className="flex items-center gap-1 text-xs text-muted-foreground"
+            aria-label={`${item.secondary.value} ${item.secondary.label}`}
+          >
+            <Users className="size-3" aria-hidden />
+            {formatCompactNumber(item.secondary.value)}
+          </span>
+        )}
+        {share !== undefined && (
+          <span className="min-w-9 text-xs text-muted-foreground">{formatPercent(share, 0)}</span>
+        )}
+        <span className="min-w-6 font-medium text-foreground/90">
+          {formatCompactNumber(item.count)}
+        </span>
+      </div>
+    </>
+  );
+
+  const rowClass = cn(ROW_CLASS, 'relative');
+
+  if (!item.details) {
+    return (
+      <div className={rowClass} title={item.label}>
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<div className={rowClass} />}>{content}</TooltipTrigger>
+      <TooltipContent side="top" align="start">
+        {item.details}
+      </TooltipContent>
+    </Tooltip>
+  );
 }
 
 function getMaskImage(canScrollUp: boolean, canScrollDown: boolean): string {
@@ -50,14 +107,10 @@ export function AnalyticsList({ items, emptyMessage = 'No data available' }: Ana
     const el = scrollRef.current;
     if (!el) return;
 
-    const resizeObserver = new ResizeObserver(() => {
-      checkScroll();
-    });
+    const resizeObserver = new ResizeObserver(checkScroll);
     resizeObserver.observe(el);
 
-    return () => {
-      resizeObserver.disconnect();
-    };
+    return () => resizeObserver.disconnect();
   }, [items, checkScroll]);
 
   if (items.length === 0) {
@@ -78,24 +131,11 @@ export function AnalyticsList({ items, emptyMessage = 'No data available' }: Ana
         maskImage,
         WebkitMaskImage: maskImage,
       }}
-      className="h-80 w-full overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="h-80 w-full overflow-y-auto overflow-x-hidden [scrollbar-none] [&::-webkit-scrollbar]:hidden"
     >
       <div className="flex w-full flex-col">
         {items.map((item, index) => (
-          <div
-            key={item.key ?? `${item.label}-${index}`}
-            className="flex w-full items-center justify-between gap-4 border-b border-border/40 py-2.5 transition-colors hover:bg-muted/30 last:border-b-0"
-          >
-            <span
-              className="min-w-0 flex-1 truncate text-sm font-normal text-muted-foreground"
-              title={item.label}
-            >
-              {item.label}
-            </span>
-            <span className="shrink-0 text-right text-sm font-medium tabular-nums whitespace-nowrap text-foreground/90">
-              {formatCompactNumber(item.count)}
-            </span>
-          </div>
+          <Row key={item.key ?? `${item.label}-${index}`} item={item} />
         ))}
       </div>
     </div>

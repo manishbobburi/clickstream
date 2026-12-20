@@ -66,7 +66,6 @@ export async function getTopPages(
     params: {
       from: query.from,
       to: query.to,
-      k: query.k,
     },
   });
 }
@@ -79,7 +78,6 @@ export async function getTopEvents(
     params: {
       from: query.from,
       to: query.to,
-      k: query.events_top,
     },
   });
 }

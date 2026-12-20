@@ -106,12 +106,23 @@ interface TopEventsQuery {
   projectId: string;
   from: Date;
   to: Date;
-  k: number;
+}
+
+interface TopEventRecord {
+  event: string;
+  count: number;
+  visitors: number;
+}
+
+export interface TopEventsResult {
+  rows: TopEventRecord[];
+  totalEvents: number;
 }
 
 interface TopEvent {
   event: string;
   count: number;
+  visitors: number;
   percentage: number;
 }
 
@@ -120,32 +131,33 @@ interface TopEventsResponse {
   topEvents: TopEvent[];
 }
 
-interface TopEventRecord {
-  event: string;
-  count: bigint;
-}
-
 interface TopPagesQuery {
   projectId: string;
   from: Date;
   to: Date;
-  k: number;
+}
+
+interface TopPageRecord {
+  page: string;
+  count: number;
+  visitors: number;
+}
+
+export interface TopPagesResult {
+  rows: TopPageRecord[];
+  totalPageViews: number;
 }
 
 interface TopPage {
   page: string;
   count: number;
+  visitors: number;
   percentage: number;
 }
 
 interface TopPagesResponse {
   totalPageViews: number;
   topPages: TopPage[];
-}
-
-interface TopPageRecord {
-  page: string;
-  count: bigint;
 }
 
 export {

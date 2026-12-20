@@ -7,11 +7,12 @@ import {
   Granularity,
   BreakdownQuery,
   TopEventsQuery,
-  TopEventRecord,
   TopPagesQuery,
-  TopPageRecord,
   TimeseriesFilters,
   TimeseriesPoint,
+  EXCLUDED_TOP_EVENTS,
+  MAX_TOP_EVENTS,
+  MAX_TOP_PAGES,
 } from '@click-stream/shared';
 import { prisma, Prisma } from '../client.js';
 
@@ -200,34 +201,73 @@ class AnalyticsRepository {
   }
 
   async getTopEvents(query: TopEventsQuery) {
-    const { projectId, from, to, k } = query;
+    const { projectId, from, to } = query;
 
-    const where = Prisma.sql`
-      WHERE project_id = ${projectId}
-      ${from ? Prisma.sql`AND timestamp >= ${from}` : Prisma.empty}
-      ${to ? Prisma.sql`AND timestamp < ${to}` : Prisma.empty}
-    `;
+    const rows = await prisma.$queryRaw<
+      { event: string; count: number; visitors: number; total_events: number }[]
+    >(Prisma.sql`
+        WITH grouped AS (
+          SELECT
+            event,
+            COUNT(*)                     AS count,
+            COUNT(DISTINCT anon_id)      AS visitors
+          FROM events
+          WHERE project_id = ${projectId}
+            AND timestamp >= ${from}
+            AND timestamp <  ${to}
+            AND event NOT IN (${Prisma.join([...EXCLUDED_TOP_EVENTS])})
+          GROUP BY event
+        )
+        SELECT
+          event,
+          count::int                       AS count,
+          visitors::int                    AS visitors,
+          (SUM(count) OVER ())::int        AS total_events
+        FROM grouped
+        ORDER BY count DESC, event ASC
+        LIMIT ${MAX_TOP_EVENTS}
+      `);
 
-    return await prisma.$queryRaw<TopEventRecord[]>(Prisma.sql`
-      SELECT event, COUNT(*) as count FROM events ${where}
-      GROUP BY event ORDER BY COUNT(*) DESC, event ASC LIMIT ${k}
-    `);
+    return {
+      rows: rows.map(({ event, count, visitors }) => ({ event, count, visitors })),
+      totalEvents: rows[0]?.total_events ?? 0,
+    };
   }
 
   async getTopPages(query: TopPagesQuery) {
-    const { projectId, from, to, k } = query;
+    const { projectId, from, to } = query;
 
-    const where = Prisma.sql`
-      WHERE project_id = ${projectId}
-      ${from ? Prisma.sql`AND timestamp >= ${from}` : Prisma.empty}
-      ${to ? Prisma.sql`AND timestamp < ${to}` : Prisma.empty}
-      AND event = 'page_viewed'
-    `;
+    const rows = await prisma.$queryRaw<
+      { page: string; count: number; visitors: number; total_page_views: number }[]
+    >(Prisma.sql`
+        WITH grouped AS (
+          SELECT
+            page_path                AS page,
+            COUNT(*)                 AS count,
+            COUNT(DISTINCT anon_id)  AS visitors
+          FROM events
+          WHERE project_id = ${projectId}
+            AND timestamp >= ${from}
+            AND timestamp <  ${to}
+            AND event = 'page_viewed'
+            AND page_path IS NOT NULL
+            AND page_path <> ''
+          GROUP BY page_path
+        )
+        SELECT
+          page,
+          count::int                  AS count,
+          visitors::int               AS visitors,
+          (SUM(count) OVER ())::int   AS total_page_views
+        FROM grouped
+        ORDER BY count DESC, page ASC
+        LIMIT ${MAX_TOP_PAGES}
+      `);
 
-    return await prisma.$queryRaw<TopPageRecord[]>(Prisma.sql`
-      SELECT page_path as page, COUNT(*) as count FROM events ${where}
-      AND page_path IS NOT NULL AND page_path <> '' GROUP BY page_path ORDER BY COUNT(*) DESC, page_path ASC LIMIT ${k}
-    `);
+    return {
+      rows: rows.map(({ page, count, visitors }) => ({ page, count, visitors })),
+      totalPageViews: rows[0]?.total_page_views ?? 0,
+    };
   }
 
   async getTotalPageViews(query: TopPagesQuery) {

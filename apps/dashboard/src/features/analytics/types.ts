@@ -45,22 +45,14 @@ export const EVENT_TREND_INTERVALS = ['hour', 'day', 'week'] as const;
 
 export type EventTrendInterval = (typeof EVENT_TREND_INTERVALS)[number];
 
-export const TOP_K_PRESETS = ['5', '7'] as const;
-
-export type TopPagesPreset = (typeof TOP_K_PRESETS)[number];
-
 export interface TopPagesQuery {
   from: Date;
   to: Date;
-  k: TopPagesPreset;
 }
-
-export type TopEventsPreset = (typeof TOP_K_PRESETS)[number];
 
 export interface TopEventsQuery {
   from: Date;
   to: Date;
-  events_top: TopEventsPreset;
 }
 
 export const BREAKDOWN_DIMENSIONS = ['device', 'browser', 'os', 'referrer'] as const;
