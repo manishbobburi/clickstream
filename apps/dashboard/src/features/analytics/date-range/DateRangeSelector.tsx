@@ -8,9 +8,9 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 
-import { useDashboardDateRange } from '../hooks';
-import { DATE_RANGE_LABELS, formatDateForUrl } from '../date-range';
-import { type DashboardDateRange, type DateRangePreset } from '../types';
+import { DATE_RANGE_LABELS, formatDateForUrl } from './presets';
+import { type DateRangePreset, type DateRangeValue } from './types';
+import { useDateRange } from './use-date-range';
 
 const PRESET_OPTIONS: DateRangePreset[] = [
   'last-24-hours',
@@ -22,8 +22,12 @@ const PRESET_OPTIONS: DateRangePreset[] = [
   'last-month',
 ];
 
-export function DateRangeSelector() {
-  const { dateRange, setDateRange } = useDashboardDateRange();
+interface DateRangeSelectorProps {
+  presets?: DateRangePreset[];
+}
+
+export function DateRangeSelector({ presets = PRESET_OPTIONS }: DateRangeSelectorProps) {
+  const { dateRange, setDateRange } = useDateRange();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [customRange, setCustomRange] = useState<DateRange | undefined>(
     getInitialCalendarRange(dateRange)
@@ -84,7 +88,7 @@ export function DateRangeSelector() {
           <div
             className={cn('flex flex-col p-2', isSelectingCustomRange ? 'w-44 border-r' : 'w-64')}
           >
-            {PRESET_OPTIONS.map((preset) => (
+            {presets.map((preset) => (
               <Button
                 key={preset}
                 variant={dateRange.preset === preset ? 'secondary' : 'ghost'}
@@ -119,7 +123,7 @@ export function DateRangeSelector() {
   );
 }
 
-function getInitialCalendarRange(dateRange: DashboardDateRange): DateRange | undefined {
+function getInitialCalendarRange(dateRange: DateRangeValue): DateRange | undefined {
   if (dateRange.preset !== 'custom' || !dateRange.from || !dateRange.to) {
     return undefined;
   }
@@ -130,7 +134,7 @@ function getInitialCalendarRange(dateRange: DashboardDateRange): DateRange | und
   };
 }
 
-function getDateRangeLabel(dateRange: DashboardDateRange): string {
+function getDateRangeLabel(dateRange: DateRangeValue): string {
   if (dateRange.preset !== 'custom') {
     return DATE_RANGE_LABELS[dateRange.preset];
   }

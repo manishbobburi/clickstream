@@ -20,14 +20,6 @@ async function getEvents(projectId: string, reqQuery: unknown) {
 
   const query = result.data;
 
-  const from = query.from ? new Date(query.from) : undefined;
-  const to = query.to ? new Date(query.to) : undefined;
-
-  if (to) {
-    to.setUTCDate(to.getUTCDate() + 1);
-    to.setUTCHours(0, 0, 0, 0);
-  }
-
   const filters: EventFilters = {
     projectId,
     skip: (query.page - 1) * query.limit,
@@ -43,8 +35,8 @@ async function getEvents(projectId: string, reqQuery: unknown) {
     language: query.language,
     timezone: query.timezone,
     pagePath: query.pagePath,
-    from,
-    to,
+    from: query.from,
+    to: query.to,
   };
 
   const [events, total] = await Promise.all([

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 
 import { EventsTablePagination } from './EventTablePagination';
 import { EventsTable } from './EventTable';
-import { EmptyEvents } from './EmptyEvents';
 import { EventTableSkeleton } from './EventsTableSkeleton';
 import { EventDetailsSheet } from './event-details/EventDetailsSheet';
 import { useEvents } from '../hooks';
@@ -38,10 +37,6 @@ export function EventsList() {
 
   if (isPending) {
     return <EventTableSkeleton />;
-  }
-
-  if (events.length == 0) {
-    return <EmptyEvents />;
   }
 
   return (

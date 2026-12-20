@@ -4,9 +4,8 @@ import {
   MetricComparison,
   PeriodTotals,
   OverviewResponse,
-  EventTrendQuery,
-  TrendInterval,
-  EventTrendResponse,
+  EventsTimeseriesQuery,
+  EventsTimeseriesResponse,
   BreakdownQuery,
   BreakdownResponse,
   TopEventsQuery,
@@ -65,27 +64,13 @@ async function getTimeseries(
   return { granularity, timezone, points };
 }
 
-async function getEventTrend(query: EventTrendQuery): Promise<EventTrendResponse> {
-  const trend = await analyticsRepository.getEventTrend(query);
+async function getEventsTimeseries(
+  projectId: string,
+  query: EventsTimeseriesQuery
+): Promise<EventsTimeseriesResponse> {
+  const points = await analyticsRepository.getEventsTimeseries({ projectId, ...query });
 
-  const counts = new Map(trend.map((t) => [t.period.toISOString(), Number(t.events)]));
-
-  const result: EventTrendResponse = [];
-
-  let cursor = floorToInterval(query.from, query.interval);
-
-  while (cursor <= query.to) {
-    const key = cursor.toISOString();
-
-    result.push({
-      period: key,
-      events: counts.get(key) ?? 0,
-    });
-
-    cursor = addInterval(cursor, query.interval);
-  }
-
-  return result;
+  return { granularity: query.granularity, timezone: query.timezone, points };
 }
 
 async function getBreakdown(query: BreakdownQuery): Promise<BreakdownResponse> {
@@ -144,56 +129,6 @@ async function getTopPages(query: TopPagesQuery): Promise<TopPagesResponse> {
   };
 }
 
-function addInterval(date: Date, interval: TrendInterval): Date {
-  const next = new Date(date);
-
-  switch (interval) {
-    case 'hour':
-      next.setUTCHours(next.getUTCHours() + 1);
-      break;
-    case 'day':
-      next.setUTCDate(next.getUTCDate() + 1);
-      break;
-    case 'week':
-      next.setUTCDate(next.getUTCDate() + 7);
-      break;
-    case 'month':
-      next.setUTCMonth(next.getUTCMonth() + 1);
-      break;
-  }
-
-  return next;
-}
-
-function floorToInterval(date: Date, interval: TrendInterval): Date {
-  const result = new Date(date);
-
-  switch (interval) {
-    case 'hour':
-      result.setUTCMinutes(0, 0, 0);
-      break;
-    case 'day':
-      result.setUTCHours(0, 0, 0);
-      break;
-    case 'week': {
-      result.setUTCHours(0, 0, 0, 0);
-
-      const day = result.getUTCDay();
-      const diff = day === 0 ? -6 : 1 - day;
-
-      result.setUTCDate(result.getUTCDate() + diff);
-      break;
-    }
-    case 'month': {
-      result.setUTCHours(0, 0, 0, 0);
-      result.setUTCDate(1);
-      break;
-    }
-  }
-
-  return result;
-}
-
 function compare(
   cur: number,
   prev: number | null,
@@ -229,4 +164,4 @@ function derive(t: PeriodTotals) {
   };
 }
 
-export { getOverview, getTimeseries, getEventTrend, getBreakdown, getTopEvents, getTopPages };
+export { getOverview, getTimeseries, getEventsTimeseries, getBreakdown, getTopEvents, getTopPages };

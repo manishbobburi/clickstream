@@ -9,7 +9,7 @@ router.get('/overview', catchAsync(analyticsController.getOverview));
 
 router.get('/timeseries', catchAsync(analyticsController.getTimeseries));
 
-router.get('/event-trend', catchAsync(analyticsController.getEventTrend));
+router.get('/event-timeseries', catchAsync(analyticsController.getEventsTimeseries));
 
 router.get('/breakdown', catchAsync(analyticsController.getBreakdown));
 

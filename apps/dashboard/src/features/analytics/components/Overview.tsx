@@ -11,8 +11,9 @@ import { QueryError } from '@/components/common/QueryError';
 
 import { OverviewSkeleton } from './OverviewSkeleton';
 import { DeltaBadge } from './DeltaBadge';
-import { useOverview, useDashboardDateRange } from '../hooks';
-import type { DateRangePreset, OverviewResponse } from '../types';
+import { useDateRange, type DateRangePreset } from '../date-range';
+import { useOverview } from '../hooks';
+import type { OverviewResponse } from '../types';
 import { formatNumber, formatPercent, formatDecimal, formatDuration } from '@/lib/utils';
 
 interface KpiConfig {
@@ -63,7 +64,7 @@ function getComparisonLabel(preset: DateRangePreset) {
 }
 
 export function Overview() {
-  const { dateRange } = useDashboardDateRange();
+  const { dateRange } = useDateRange();
   const { data, isPending, isError, isFetching, refetch } = useOverview();
 
   if (isPending) {

@@ -4,8 +4,6 @@ import type { z } from 'zod';
 import {
   OverviewQuery,
   GetOverviewQuerySchema,
-  EventTrendQuery,
-  EventTrendQuerySchema,
   BreakdownQuery,
   BreakdownQuerySchema,
   TopEventsQuerySchema,
@@ -13,6 +11,7 @@ import {
   TopPagesQuerySchema,
   TopPagesQuery,
   TimeseriesQuerySchema,
+  EventsTimeseriesQuerySchema,
 } from '@click-stream/shared';
 import { analyticsService } from '../services/index.js';
 import { AppError } from '../error/index.js';
@@ -70,20 +69,13 @@ async function getTimeseries(req: Request, res: Response) {
   return res.status(StatusCodes.OK).json(successResponse(timeseries));
 }
 
-async function getEventTrend(req: Request, res: Response) {
+async function getEventsTimeseries(req: Request, res: Response) {
   const projectId = getProjectId(req);
-  const { from, to, interval } = parseQuery(EventTrendQuerySchema, req.query);
+  const query = parseQuery(EventsTimeseriesQuerySchema, req.query);
 
-  const query: EventTrendQuery = {
-    projectId,
-    from,
-    to,
-    interval,
-  };
+  const eventsTimeseries = await analyticsService.getEventsTimeseries(projectId, query);
 
-  const trend = await analyticsService.getEventTrend(query);
-
-  return res.status(StatusCodes.OK).json(successResponse(trend));
+  return res.status(StatusCodes.OK).json(successResponse(eventsTimeseries));
 }
 
 async function getBreakdown(req: Request, res: Response) {
@@ -134,4 +126,4 @@ async function getTopPages(req: Request, res: Response) {
   return res.status(StatusCodes.OK).json(successResponse(topPages));
 }
 
-export { getOverview, getTimeseries, getEventTrend, getBreakdown, getTopEvents, getTopPages };
+export { getOverview, getTimeseries, getEventsTimeseries, getBreakdown, getTopEvents, getTopPages };

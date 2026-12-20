@@ -1,6 +1,4 @@
 import {
-  subHours,
-  startOfHour,
   addDays,
   addHours,
   addMonths,
@@ -8,22 +6,22 @@ import {
   isValid,
   parseISO,
   startOfDay,
+  startOfHour,
   startOfMonth,
   subDays,
+  subHours,
   subMonths,
-  differenceInCalendarDays,
 } from 'date-fns';
 import { fromZonedTime } from 'date-fns-tz';
 
 import {
   DATE_RANGE_PRESETS,
-  type DashboardDateRange,
   type DateRangePreset,
+  type DateRangeValue,
   type ResolvedDateRange,
-  type ComparisonRanges,
 } from './types';
 
-export const DEFAULT_DATE_RANGE: DashboardDateRange = {
+export const DEFAULT_DATE_RANGE: DateRangeValue = {
   preset: 'last-7-days',
 };
 
@@ -42,7 +40,7 @@ export function isDateRangePreset(value: string | null): value is DateRangePrese
   return value !== null && DATE_RANGE_PRESETS.includes(value as DateRangePreset);
 }
 
-export function parseDashboardDateRange(params: URLSearchParams): DashboardDateRange {
+export function parseDateRange(params: URLSearchParams): DateRangeValue {
   const rangeParam = params.get('range');
 
   if (!isDateRangePreset(rangeParam)) {
@@ -77,9 +75,9 @@ export function parseDashboardDateRange(params: URLSearchParams): DashboardDateR
   };
 }
 
-export function setDashboardDateRange(
+export function setDateRangeParams(
   params: URLSearchParams,
-  range: DashboardDateRange
+  range: DateRangeValue
 ): URLSearchParams {
   const next = new URLSearchParams(params);
 
@@ -100,8 +98,8 @@ export function setDashboardDateRange(
   return next;
 }
 
-export function resolveDashboardDateRange(
-  range: DashboardDateRange,
+export function resolveDateRange(
+  range: DateRangeValue,
   timezone: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
   now: Date = new Date()
 ): ResolvedDateRange {
@@ -166,52 +164,6 @@ export function resolveDashboardDateRange(
       return assertNever(range.preset);
     }
   }
-}
-
-const minDate = (a: Date, b: Date) => (a.getTime() <= b.getTime() ? a : b);
-
-export function getPreviousRange(
-  preset: DateRangePreset,
-  range: ResolvedDateRange,
-  now: Date = new Date()
-): ComparisonRanges {
-  const { from, to } = range;
-
-  // presets like "today" or "last 7 days" resolve to a `to` in the future.
-  const isPartial = to.getTime() > now.getTime();
-  const currentTo = isPartial ? now : to;
-  const elapsedMs = Math.max(currentTo.getTime() - from.getTime(), 0);
-
-  // start of the previous period. Its natural end is always the current `from`,
-  // so the two periods never overlap and never leave a gap.
-  let previousFrom: Date;
-
-  switch (preset) {
-    case 'last-24-hours':
-      previousFrom = subHours(from, 24);
-      break;
-
-    case 'this-month':
-    case 'last-month':
-      previousFrom = startOfMonth(subMonths(from, 1));
-      break;
-
-    default: {
-      // today, last-7/30/90-days, custom: shift back by the same number of
-      const days = differenceInCalendarDays(to, from);
-      previousFrom = subDays(from, days);
-    }
-  }
-
-  // finished range -> compare against the full previous period.
-  // partial range  -> compare against the same elapsed time, capped at the period end.
-  const previousTo = isPartial ? minDate(new Date(previousFrom.getTime() + elapsedMs), from) : from;
-
-  return {
-    current: { from, to: currentTo },
-    previous: { from: previousFrom, to: previousTo },
-    isPartial,
-  };
 }
 
 function createRange(from: Date, to: Date, timezone: string): ResolvedDateRange {

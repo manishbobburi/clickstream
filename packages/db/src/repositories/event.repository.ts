@@ -72,9 +72,7 @@ class EventRepository extends BaseRepository<any> {
       select: EVENT_LIST_SELECT,
       skip,
       take,
-      orderBy: {
-        timestamp: sort,
-      },
+      orderBy: [{ timestamp: sort }, { id: sort }],
     });
   }
 
@@ -103,7 +101,11 @@ class EventRepository extends BaseRepository<any> {
       projectId: filters.projectId,
     };
 
-    if (filters.event) where.event = filters.event;
+    if (filters.event?.length) {
+      where.event = {
+        in: filters.event,
+      };
+    }
     if (filters.userId) where.userId = filters.userId;
     if (filters.anonId) where.anonId = filters.anonId;
     if (filters.sessionId) where.sessionId = filters.sessionId;
@@ -116,7 +118,7 @@ class EventRepository extends BaseRepository<any> {
     if (filters.from || filters.to) {
       where.timestamp = {};
       if (filters.from) where.timestamp.gte = filters.from;
-      if (filters.to) where.timestamp.lte = filters.to;
+      if (filters.to) where.timestamp.lt = filters.to;
     }
 
     return where;

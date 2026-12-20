@@ -65,21 +65,26 @@ export interface TimeseriesFilters {
   timezone: string;
 }
 
-type TrendInterval = 'hour' | 'day' | 'week' | 'month';
-
-interface EventTrendQuery {
+export interface EventsTimeseriesFilters {
   projectId: string;
   from: Date;
   to: Date;
-  interval: TrendInterval;
+  granularity: Granularity;
+  timezone: string;
+  events?: string[];
 }
 
-interface EventTrendPoint {
-  period: string;
+export interface EventsTimeseriesPoint {
+  bucket: string;
   events: number;
+  visitors: number;
 }
 
-type EventTrendResponse = EventTrendPoint[];
+export interface EventsTimeseriesResponse {
+  granularity: Granularity;
+  timezone: string;
+  points: EventsTimeseriesPoint[];
+}
 
 type BreakdownDimension = 'device' | 'browser' | 'os' | 'referrer' | 'language';
 
@@ -150,10 +155,6 @@ export {
   MetricComparison,
   OverviewTotals,
   PeriodTotals,
-  TrendInterval,
-  EventTrendQuery,
-  EventTrendPoint,
-  EventTrendResponse,
   BreakdownDimension,
   BreakdownQuery,
   BreakdownRecord,
