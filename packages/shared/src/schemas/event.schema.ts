@@ -21,11 +21,16 @@ export const EventSchema = z.object({
   }),
 });
 
+const eventNames = z.preprocess(
+  (v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v),
+  z.array(z.string().min(1).max(128)).max(20).optional()
+);
+
 export const GetEventSchema = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
-    event: z.string().trim().optional(),
+    event: eventNames,
     userId: z.string().trim().optional(),
     anonId: z.string().trim().optional(),
     sessionId: z.string().trim().optional(),

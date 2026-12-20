@@ -3,7 +3,12 @@ import type { EventsResponse, EventsQuery, EventResponse, ExportEventsInput } fr
 
 export async function getEvents(projectId: string, filters: EventsQuery): Promise<EventsResponse> {
   return api.get<EventsResponse>(`/projects/${projectId}/events`, {
-    params: filters,
+    params: {
+      ...filters,
+      from: filters.from?.toISOString(),
+      to: filters.to?.toISOString(),
+      ...(filters.event?.length && { event: filters.event.join(',') }),
+    },
   });
 }
 

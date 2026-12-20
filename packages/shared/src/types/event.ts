@@ -41,7 +41,7 @@ export interface NormalizedEvent {
 
 export interface EventFilters {
   projectId: string;
-  event?: string;
+  event?: string[];
   userId?: string;
   anonId?: string;
   sessionId?: string;
