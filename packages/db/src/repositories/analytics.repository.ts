@@ -13,6 +13,11 @@ import {
   EXCLUDED_TOP_EVENTS,
   MAX_TOP_EVENTS,
   MAX_TOP_PAGES,
+  MAX_BREAKDOWN_ROWS,
+  UNKNOWN_LABEL,
+  BreakdownDimension,
+  BreakdownResult,
+  ReferrerGroupsResult,
 } from '@click-stream/shared';
 import { prisma, Prisma } from '../client.js';
 
@@ -22,6 +27,12 @@ const EMPTY_TOTALS: PeriodTotals = {
   pageviews: 0,
   bouncedSessions: 0,
   avgDurationS: 0,
+};
+
+const DIMENSION_COLUMNS: Record<Exclude<BreakdownDimension, 'referrer'>, Prisma.Sql> = {
+  browser: Prisma.sql`browser_name`,
+  device: Prisma.sql`device_type`,
+  os: Prisma.sql`os_name`,
 };
 
 class AnalyticsRepository {
@@ -184,20 +195,93 @@ class AnalyticsRepository {
     `);
   }
 
-  async getBreakdown(query: BreakdownQuery) {
-    const { projectId, from, to, dimension } = query;
+  async getBreakdown(query: BreakdownQuery): Promise<BreakdownResult> {
+    const { projectId, from, to } = query;
+    const dimension = query.dimension as Exclude<BreakdownDimension, 'referrer'>;
+    const column = DIMENSION_COLUMNS[dimension];
 
-    const column = Prisma.raw(this.breakdownColumns[dimension]);
+    const rows = await prisma.$queryRaw<
+      { label: string | null; visitors: number; total_visitors: number }[]
+    >(Prisma.sql`
+    WITH scoped AS (
+      SELECT anon_id, NULLIF(${column}, '') AS label
+      FROM events
+      WHERE project_id = ${projectId}
+        AND timestamp >= ${from}
+        AND timestamp <  ${to}
+    ),
+    totals AS (
+      SELECT COUNT(DISTINCT anon_id)::int AS total_visitors FROM scoped
+    )
+    SELECT
+      s.label,
+      COUNT(DISTINCT s.anon_id)::int AS visitors,
+      MAX(t.total_visitors)          AS total_visitors
+    FROM scoped s
+    CROSS JOIN totals t
+    GROUP BY s.label
+    ORDER BY visitors DESC, s.label ASC NULLS LAST
+    LIMIT ${MAX_BREAKDOWN_ROWS}
+  `);
 
-    return prisma.$queryRaw<
+    return {
+      rows: rows.map((r) => ({ label: r.label ?? UNKNOWN_LABEL, visitors: r.visitors })),
+      totalVisitors: rows[0]?.total_visitors ?? 0,
+    };
+  }
+
+  async getReferrerGroups(query: BreakdownQuery): Promise<ReferrerGroupsResult> {
+    const { projectId, from, to } = query;
+
+    // Character classes like [.] avoid backslashes, which a tagged template would mangle.
+    const rows = await prisma.$queryRaw<
       {
-        label: string;
-        count: bigint;
+        host: string | null;
+        utm_source: string | null;
+        utm_medium: string | null;
+        ref_tag: string | null;
+        visitors: number;
       }[]
     >(Prisma.sql`
-      SELECT ${column} AS label, COUNT(*) as count FROM events 
-      WHERE project_id = ${projectId} AND timestamp >= ${from} AND timestamp < ${to} GROUP BY ${column} ORDER BY count DESC
-    `);
+    WITH first_touch AS (
+      SELECT DISTINCT ON (anon_id) anon_id, referrer, page_url
+      FROM events
+      WHERE project_id = ${projectId}
+        AND timestamp >= ${from}
+        AND timestamp <  ${to}
+      ORDER BY anon_id, timestamp ASC, id ASC
+    ),
+    parsed AS (
+      SELECT
+        lower(regexp_replace(
+          substring(referrer FROM '^[a-zA-Z][a-zA-Z0-9+.-]*://([^/:?#]+)'), '^www[.]', '')) AS ref_host,
+        lower(regexp_replace(
+          substring(page_url FROM '^[a-zA-Z][a-zA-Z0-9+.-]*://([^/:?#]+)'), '^www[.]', '')) AS page_host,
+        substring(page_url FROM '[?&]utm_source=([^&#]*)') AS utm_source,
+        substring(page_url FROM '[?&]utm_medium=([^&#]*)') AS utm_medium,
+        substring(page_url FROM '[?&]ref=([^&#]*)')        AS ref_tag
+      FROM first_touch
+    )
+    SELECT
+      -- A referrer on the site's own host is internal navigation, so it counts as direct.
+      NULLIF(CASE WHEN ref_host = page_host THEN NULL ELSE ref_host END, '') AS host,
+      utm_source, utm_medium, ref_tag,
+      COUNT(*)::int AS visitors
+    FROM parsed
+    GROUP BY 1, 2, 3, 4
+  `);
+
+    return {
+      groups: rows.map((r) => ({
+        host: r.host,
+        utmSource: r.utm_source,
+        utmMedium: r.utm_medium,
+        ref: r.ref_tag,
+        visitors: r.visitors,
+      })),
+      // Each visitor appears in exactly one group, so this is the true distinct total.
+      totalVisitors: rows.reduce((sum, r) => sum + r.visitors, 0),
+    };
   }
 
   async getTopEvents(query: TopEventsQuery) {

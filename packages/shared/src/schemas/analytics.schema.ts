@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GRANULARITIES, MAX_SERVER_BUCKETS } from '../constants/index.js';
+import { BREAKDOWN_DIMENSIONS, GRANULARITIES, MAX_SERVER_BUCKETS } from '../constants/index.js';
 import { estimateBuckets, isValidTimezone, normalizeTimeZone } from '../utils/index.js';
 
 export const OptionalDateRangeSchema = z
@@ -55,7 +55,7 @@ export const GetOverviewQuerySchema = RequiredDateRangeSchema.extend({
   }));
 
 export const BreakdownQuerySchema = RequiredDateRangeSchema.extend({
-  dimension: z.enum(['device', 'browser', 'os', 'referrer', 'language']),
+  dimension: z.enum(BREAKDOWN_DIMENSIONS),
 });
 
 export const TopEventsQuerySchema = RequiredDateRangeSchema;
