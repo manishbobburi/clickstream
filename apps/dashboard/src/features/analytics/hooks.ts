@@ -148,7 +148,7 @@ export function useBreakdown() {
 
       setSearchParams(nextParams);
     },
-    [searchParams, setSearchParams]
+    [setSearchParams]
   );
 
   const queryResult = useQuery({

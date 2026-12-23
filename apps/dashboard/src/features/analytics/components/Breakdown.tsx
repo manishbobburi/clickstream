@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Globe, Link2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { QueryError } from '@/components/common/QueryError';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -8,14 +10,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { domainForSource } from '@click-stream/shared';
 
 import { useBreakdown } from '../hooks';
+import { cn, formatCompactNumber } from '@/lib/utils';
 import type { BreakdownDimensionPreset } from '../types';
-import { DIMENSION_LABELS } from '../breakdown';
+import { DIMENSION_LABELS, DIMENSION_OPTIONS } from '../breakdown';
 import { AnalyticsList, AnalyticsListSkeleton, type AnalyticsListItem } from './AnalyticsList';
 
 export function Breakdown() {
-  const { data, isPending, isError, refetch, dimension, setDimension } = useBreakdown();
+  const { data, isPending, isError, refetch, dimension, setDimension, isPlaceholderData } =
+    useBreakdown();
 
   if (isPending) {
     return <BreakdownSkeleton />;
@@ -25,16 +30,18 @@ export function Breakdown() {
     return (
       <QueryError
         title="Unable to load breakdown"
-        description="We couldn't load your dashboard metrics."
+        description="We couldn't load this breakdown."
         onRetry={refetch}
       />
     );
   }
 
-  const items: AnalyticsListItem[] = data.map((item) => ({
+  const items: AnalyticsListItem[] = data.items.map((item) => ({
     key: item.label,
     label: item.label,
-    count: item.count,
+    secondary: { value: item.visitors, label: 'unique visitors' },
+    share: item.percentage,
+    icon: data.dimension === 'referrer' ? <SourceIcon name={item.label} /> : undefined,
   }));
 
   return (
@@ -42,14 +49,19 @@ export function Breakdown() {
       <CardHeader className="flex flex-row items-center justify-between">
         <div className="flex flex-1 flex-col justify-center gap-1">
           <CardTitle>Breakdown</CardTitle>
-          <CardDescription>Events by selected dimension</CardDescription>
+          <CardDescription>
+            Visitors by {DIMENSION_LABELS[dimension].toLowerCase()}
+            {!isPlaceholderData && ` · ${formatCompactNumber(data.totalVisitors)} total`}
+          </CardDescription>
         </div>
 
         <DimensionSelect value={dimension} onChange={setDimension} />
       </CardHeader>
 
       <CardContent>
-        <AnalyticsList items={items} emptyMessage="No breakdown data available" />
+        <div className={cn('transition-opacity', isPlaceholderData && 'opacity-50')}>
+          <AnalyticsList items={items} emptyMessage="No visitors recorded for this range" />
+        </div>
       </CardContent>
     </Card>
   );
@@ -80,30 +92,44 @@ interface DimensionProps {
 }
 
 function DimensionSelect({ value, onChange }: DimensionProps) {
-  const items = Object.entries(DIMENSION_LABELS).map(([value, label]) => ({
-    value: value as BreakdownDimensionPreset,
-    label,
-  }));
-
   return (
     <Select
       value={value}
-      onValueChange={(value) => {
-        onChange(value as BreakdownDimensionPreset);
-      }}
-      items={items}
+      onValueChange={(next) => next && onChange(next as BreakdownDimensionPreset)}
+      items={DIMENSION_OPTIONS}
     >
-      <SelectTrigger>
+      <SelectTrigger className="w-28 shrink-0" aria-label="Breakdown dimension">
         <SelectValue />
       </SelectTrigger>
 
       <SelectContent alignItemWithTrigger={false}>
-        {items.map((item) => (
+        {DIMENSION_OPTIONS.map((item) => (
           <SelectItem key={item.value} value={item.value}>
             {item.label}
           </SelectItem>
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+function SourceIcon({ name }: { name: string }) {
+  const [failed, setFailed] = useState(false);
+  const domain = domainForSource(name);
+
+  if (name === 'Direct/None') return <Link2 className="size-4 text-muted-foreground" aria-hidden />;
+
+  if (!domain || failed) return <Globe className="size-4 text-muted-foreground" aria-hidden />;
+
+  return (
+    <img
+      src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`}
+      alt=""
+      width={16}
+      height={16}
+      loading="lazy"
+      className="size-4 rounded-sm"
+      onError={() => setFailed(true)}
+    />
   );
 }

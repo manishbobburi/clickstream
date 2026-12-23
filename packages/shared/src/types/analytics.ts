@@ -1,4 +1,4 @@
-import { GRANULARITIES } from '../constants/index.js';
+import { BREAKDOWN_DIMENSIONS, GRANULARITIES } from '../constants/index.js';
 
 interface OverviewQuery {
   current: { from: Date; to: Date };
@@ -86,7 +86,7 @@ export interface EventsTimeseriesResponse {
   points: EventsTimeseriesPoint[];
 }
 
-type BreakdownDimension = 'device' | 'browser' | 'os' | 'referrer' | 'language';
+export type BreakdownDimension = (typeof BREAKDOWN_DIMENSIONS)[number];
 
 interface BreakdownQuery {
   projectId: string;
@@ -97,10 +97,38 @@ interface BreakdownQuery {
 
 interface BreakdownRecord {
   label: string;
-  count: number;
+  visitors: number;
 }
 
-type BreakdownResponse = BreakdownRecord[];
+export interface BreakdownResult {
+  rows: BreakdownRecord[];
+  totalVisitors: number;
+}
+
+export interface BreakdownItem {
+  label: string;
+  visitors: number;
+  percentage: number;
+}
+
+export interface BreakdownResponse {
+  dimension: BreakdownDimension;
+  totalVisitors: number;
+  items: BreakdownItem[];
+}
+
+export interface ReferrerGroup {
+  host: string | null;
+  utmSource: string | null;
+  utmMedium: string | null;
+  ref: string | null;
+  visitors: number;
+}
+
+export interface ReferrerGroupsResult {
+  groups: ReferrerGroup[];
+  totalVisitors: number;
+}
 
 interface TopEventsQuery {
   projectId: string;
@@ -167,10 +195,8 @@ export {
   MetricComparison,
   OverviewTotals,
   PeriodTotals,
-  BreakdownDimension,
   BreakdownQuery,
   BreakdownRecord,
-  BreakdownResponse,
   TopEventsQuery,
   TopEvent,
   TopEventRecord,

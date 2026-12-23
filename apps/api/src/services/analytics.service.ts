@@ -14,6 +14,10 @@ import {
   TopPagesResponse,
   TimeseriesResponse,
   TimeseriesQuery,
+  MAX_BREAKDOWN_ROWS,
+  BreakdownRecord,
+  BreakdownItem,
+  classify,
 } from '@click-stream/shared';
 
 async function getOverview(projectId: string, query: OverviewQuery): Promise<OverviewResponse> {
@@ -71,13 +75,34 @@ async function getEventsTimeseries(
   return { granularity: query.granularity, timezone: query.timezone, points };
 }
 
-async function getBreakdown(query: BreakdownQuery): Promise<BreakdownResponse> {
-  const rows = await analyticsRepository.getBreakdown(query);
+async function getReferrerBreakdown(query: BreakdownQuery): Promise<BreakdownResponse> {
+  const { groups, totalVisitors } = await analyticsRepository.getReferrerGroups(query);
 
-  return rows.map((row) => ({
-    label: row.label ?? 'Unknown',
-    count: Number(row.count),
-  }));
+  // Classify each raw group, then merge groups that resolve to the same source.
+  const merged = new Map<string, number>();
+  for (const g of groups) {
+    const { source } = classify({
+      referrerDomain: g.host,
+      utmSource: safeDecode(g.utmSource),
+      utmMedium: safeDecode(g.utmMedium),
+      ref: safeDecode(g.ref),
+    });
+    merged.set(source, (merged.get(source) ?? 0) + g.visitors);
+  }
+
+  const rows = [...merged.entries()]
+    .map(([label, visitors]) => ({ label, visitors }))
+    .sort((a, b) => b.visitors - a.visitors || a.label.localeCompare(b.label))
+    .slice(0, MAX_BREAKDOWN_ROWS);
+
+  return { dimension: 'referrer', totalVisitors, items: toItems(rows, totalVisitors) };
+}
+
+async function getBreakdown(query: BreakdownQuery): Promise<BreakdownResponse> {
+  if (query.dimension === 'referrer') return getReferrerBreakdown(query);
+
+  const { rows, totalVisitors } = await analyticsRepository.getBreakdown(query);
+  return { dimension: query.dimension, totalVisitors, items: toItems(rows, totalVisitors) };
 }
 
 async function getTopEvents(query: TopEventsQuery): Promise<TopEventsResponse> {
@@ -137,6 +162,22 @@ function derive(t: PeriodTotals) {
     bounceRate: safeDiv(t.bouncedSessions, t.sessions) * 100,
     avgSessionDuration: t.avgDurationS,
   };
+}
+
+function safeDecode(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    return value;
+  }
+}
+
+function toItems(rows: BreakdownRecord[], totalVisitors: number): BreakdownItem[] {
+  return rows.map((r) => ({
+    ...r,
+    percentage: totalVisitors === 0 ? 0 : (r.visitors / totalVisitors) * 100,
+  }));
 }
 
 export { getOverview, getTimeseries, getEventsTimeseries, getBreakdown, getTopEvents, getTopPages };
