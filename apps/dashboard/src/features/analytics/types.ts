@@ -1,4 +1,4 @@
-import type { Granularity } from '@click-stream/shared';
+import type { Granularity, BREAKDOWN_DIMENSIONS } from '@click-stream/shared';
 export type {
   OverviewQuery,
   OverviewResponse,
@@ -14,6 +14,7 @@ export type {
   TimeseriesResponse,
   EventsTimeseriesResponse,
   EventsTimeseriesQuery,
+  BREAKDOWN_DIMENSIONS,
 } from '@click-stream/shared';
 
 export interface TimeseriesBucket {
@@ -54,8 +55,6 @@ export interface TopEventsQuery {
   from: Date;
   to: Date;
 }
-
-export const BREAKDOWN_DIMENSIONS = ['device', 'browser', 'os', 'referrer'] as const;
 
 export type BreakdownDimensionPreset = (typeof BREAKDOWN_DIMENSIONS)[number];
 

@@ -1,26 +1,27 @@
-import { BREAKDOWN_DIMENSIONS, type BreakdownDimensionPreset } from './types';
+import type { BreakdownDimensionPreset } from './types';
+import { BREAKDOWN_DIMENSIONS } from '@click-stream/shared';
 
-const DEFAULT_BREAKDOWN_DIMENSION_PRESET: BreakdownDimensionPreset = 'browser';
+const DEFAULT_DIMENSION: BreakdownDimensionPreset = 'referrer';
 
 export const DIMENSION_LABELS: Record<BreakdownDimensionPreset, string> = {
+  referrer: 'Referrer',
   browser: 'Browser',
   device: 'Device',
   os: 'OS',
-  referrer: 'Referrer',
 };
 
-function isValidDimension(dimension: string | null): dimension is BreakdownDimensionPreset {
-  return dimension != null && BREAKDOWN_DIMENSIONS.includes(dimension as BreakdownDimensionPreset);
+export const DIMENSION_OPTIONS = BREAKDOWN_DIMENSIONS.map((value) => ({
+  value,
+  label: DIMENSION_LABELS[value],
+}));
+
+function isValidDimension(value: string | null): value is BreakdownDimensionPreset {
+  return value !== null && (BREAKDOWN_DIMENSIONS as readonly string[]).includes(value);
 }
 
 export function parseDimension(params: URLSearchParams): BreakdownDimensionPreset {
-  const dimension = params.get('dimension');
-
-  if (!isValidDimension(dimension)) {
-    return DEFAULT_BREAKDOWN_DIMENSION_PRESET;
-  }
-
-  return dimension;
+  const value = params.get('dimension');
+  return isValidDimension(value) ? value : DEFAULT_DIMENSION;
 }
 
 export function setBreakdownDimension(
@@ -28,8 +29,6 @@ export function setBreakdownDimension(
   dimension: BreakdownDimensionPreset
 ): URLSearchParams {
   const next = new URLSearchParams(params);
-
   next.set('dimension', dimension);
-
   return next;
 }

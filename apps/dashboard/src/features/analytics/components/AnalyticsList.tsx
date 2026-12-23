@@ -8,10 +8,11 @@ import { formatPercent, formatCompactNumber, cn } from '@/lib/utils';
 export interface AnalyticsListItem {
   key?: string;
   label: string;
-  count: number;
+  count?: number;
   secondary?: { value: number; label: string };
   share?: number;
   details?: ReactNode;
+  icon?: ReactNode;
 }
 
 interface AnalyticsListProps {
@@ -27,8 +28,9 @@ function Row({ item }: { item: AnalyticsListItem }) {
 
   const content = (
     <>
-      <span className="relative min-w-0 flex-1 truncate px-2 text-sm font-normal text-muted-foreground">
-        {item.label}
+      <span className="flex min-w-0 flex-1 items-center gap-2 text-sm font-normal text-muted-foreground">
+        {item.icon}
+        <span className="truncate">{item.label}</span>
       </span>
 
       <div className="relative flex shrink-0 items-center gap-3 pr-2 text-right text-sm tabular-nums whitespace-nowrap">
@@ -42,11 +44,20 @@ function Row({ item }: { item: AnalyticsListItem }) {
           </span>
         )}
         {share !== undefined && (
-          <span className="min-w-9 text-xs text-muted-foreground">{formatPercent(share, 0)}</span>
+          <span
+            className={cn(
+              'min-w-9 text-xs',
+              item.count === undefined ? 'font-medium text-foreground/90' : 'text-muted-foreground'
+            )}
+          >
+            {formatPercent(share, 0)}
+          </span>
         )}
-        <span className="min-w-6 font-medium text-foreground/90">
-          {formatCompactNumber(item.count)}
-        </span>
+        {item.count !== undefined && (
+          <span className="min-w-6 font-medium text-foreground/90">
+            {formatCompactNumber(item.count)}
+          </span>
+        )}
       </div>
     </>
   );
